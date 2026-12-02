@@ -390,6 +390,8 @@ func Test_Authorization_Scopes(t *testing.T) {
 				{"GET", "/authors", nil, http.StatusUnauthorized, false},
 				{"GET", "/manufacturers", nil, http.StatusUnauthorized, false},
 				{"GET", "/mpns", nil, http.StatusUnauthorized, false},
+				{"PUT", "/authors/a-corp/.attachments/att123", nil, http.StatusOK, true},
+				{"PUT", "/manufacturers/a-corp/eagle/.attachments/att123", nil, http.StatusOK, true},
 			},
 		},
 		{
@@ -404,6 +406,8 @@ func Test_Authorization_Scopes(t *testing.T) {
 				{"DELETE", "/thing-models/a-corp/.attachments/att123", nil, http.StatusOK, true},
 				{"DELETE", "/thing-models/b-corp/.attachments/att123", nil, http.StatusUnauthorized, false},
 				{"DELETE", "/thing-models/a-corp/something/.attachments/att123", nil, http.StatusOK, true},
+				{"DELETE", "/authors/a-corp/.attachments/att123", nil, http.StatusOK, true},
+				{"DELETE", "/manufacturers/a-corp/eagle/.attachments/att123", nil, http.StatusOK, true},
 			},
 		},
 		{
