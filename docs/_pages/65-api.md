@@ -13,21 +13,22 @@ tmc serve --host 0.0.0.0 --port 8080
 
 The API is organized in the following groups:
 
-| Group           | Base Path                             | Purpose                                                        |
-|-----------------|---------------------------------------|----------------------------------------------------------------|
-| `inventory`     | `/inventory`                          | List, filter and search the metadata of catalog entries        |
-| `thing-models`  | `/thing-models`                       | Fetch, import and delete Thing Models                          |
-| `attachments`   | `/thing-models/.../.attachments`      | List, fetch, upload and delete attachments                     |
-| `authors`       | `/authors`                            | List the authors contained in the inventory                    |
-| `manufacturers` | `/manufacturers`                      | List the manufacturers contained in the inventory              |
-| `mpns`          | `/mpns`                               | List the manufacturer part numbers contained in the inventory  |
-| `repos`         | `/repos`                              | List the repositories served and export the catalog            |
-| `health`        | `/healthz`                            | Liveness, readiness and startup probes                         |
-| `internal`      | `/info`, `/.completions`              | Static API information and shell completions                   |
+| Group           | Base Path                        | Purpose                                                       |
+| --------------- | -------------------------------- | ------------------------------------------------------------- |
+| `inventory`     | `/inventory`                     | List, filter and search the metadata of catalog entries       |
+| `thing-models`  | `/thing-models`                  | Fetch, import and delete Thing Models                         |
+| `attachments`   | `/thing-models/.../.attachments` | List, fetch, upload and delete attachments                    |
+| `authors`       | `/authors`                       | List the authors contained in the inventory                   |
+| `manufacturers` | `/manufacturers`                 | List the manufacturers contained in the inventory             |
+| `mpns`          | `/mpns`                          | List the manufacturer part numbers contained in the inventory |
+| `repos`         | `/repos`                         | List the repositories served and export the catalog           |
+| `health`        | `/healthz`                       | Liveness, readiness and startup probes                        |
+| `internal`      | `/info`, `/.completions`         | Static API information and shell completions                  |
 
 If JWT validation is enabled on the server, requests must carry a bearer token in the `Authorization` header.
 
 ## Thing Model Catalog - OpenAPI 3.0
+
 {: #openapi-reference}
 
 The reference below is rendered from the [OpenAPI document][1] on the `main` branch.
