@@ -145,7 +145,7 @@ To expose a catalog over HTTP, start a server:
 tmc serve
 ```
 
-An OpenAPI description of the API [is available][3] for ease of integration.
+An OpenAPI description of the API [is available][3] for ease of integration. See the [REST API]({{site.baseurl}}/api) page for a rendered reference.
 
 ## Test Arazzo Workflows
 
