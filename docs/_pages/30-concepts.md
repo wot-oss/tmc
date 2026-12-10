@@ -60,6 +60,8 @@ The IDs given to TMs define the storage structure of the files in file-based rep
 
 Do *not* change the TM files inside the repository's directory structure except via TMC Binary, as this will cause the
 index files to be out of sync. You can check if the index corresponds to the contents of a repository with `tmc check`.
-To repair a broken index, use `tmc index`.
+To repair a broken index, use `tmc index`. Without `--repo` or `--directory`, it refreshes all enabled
+repositories and reports the result for each. HTTP repositories are skipped because they are read-only. 
+Use `--repo` or `--directory` to select one repository.
 
 [1]: https://github.com/wot-oss/proposal/issues/10
