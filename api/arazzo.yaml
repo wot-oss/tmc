@@ -36,7 +36,7 @@ workflows:
         attachmentFileName:
           type: string
           default: test.txt
-    
+
     steps:
       - stepId: verifyInitialEmptyState
         operationId: listAuthorsAttachments
@@ -144,14 +144,14 @@ workflows:
       Tests various error conditions:
       1. Attempting to delete non-existent attachment
       2. Attempting to get attachments for non-existent author
-    
+
     inputs:
       type: object
       properties:
         repoName:
           type: string
           default: example-catalog
-    
+
     steps:
       - stepId: deleteNonExistentAttachment
         operationId: deleteAuthorAttachmentByName
@@ -253,11 +253,10 @@ workflows:
         requestBody:
           contentType: application/json
           payload:
-            '@context':
+            "@context":
               - https://www.w3.org/2022/wot/td/v1.1
-              - schema:
-                  https://schema.org/
-            '@type': tm:ThingModel
+              - schema: https://schema.org/
+            "@type": tm:ThingModel
             title: BazLamp Smart
             description: Arazzo generated TM used for lifecycle tests
             schema:author:
@@ -930,7 +929,7 @@ workflows:
       step1_start_export_status: $steps.startExport.outputs.status
       step1_start_export_body: $steps.startExport.outputs.body
       step2_download_export_status: $steps.downloadExport.outputs.status
-  
+
   - workflowId: findingTMsWorkflow
     summary: Find TMs by repository and author
     description: |
@@ -1134,4 +1133,3 @@ workflows:
       step09_locate_searched_tm_name: $steps.locateSearchedTM.outputs.searchedTMName
       step10_fetch_searched_tm_by_name_status: $steps.fetchSearchedTMByName.outputs.status
       step10_fetch_searched_tm_by_name_body: $steps.fetchSearchedTMByName.outputs.body
-

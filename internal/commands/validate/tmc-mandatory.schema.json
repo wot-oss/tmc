@@ -11,9 +11,7 @@
             "const": "https://schema.org/"
           }
         },
-        "required": [
-          "schema"
-        ]
+        "required": ["schema"]
       }
     },
     "objWithSchemaName": {
@@ -24,9 +22,7 @@
           "pattern": "\\w+"
         }
       },
-      "required": [
-        "schema:name"
-      ]
+      "required": ["schema:name"]
     }
   },
   "type": "object",
@@ -46,10 +42,5 @@
     }
   },
   "additionalProperties": true,
-  "required": [
-    "@context",
-    "schema:author",
-    "schema:manufacturer",
-    "schema:mpn"
-  ]
+  "required": ["@context", "schema:author", "schema:manufacturer", "schema:mpn"]
 }
