@@ -14,7 +14,7 @@ packages:
           mockname: "HandlerService"
           filename: "HandlerService.go"
           outpkg: mocks
-  
+
   github.com/wot-oss/tmc/internal/repos:
     interfaces:
       Repo:
@@ -23,7 +23,7 @@ packages:
           mockname: "Repo"
           filename: "Repo.go"
           outpkg: mocks
-      
+
       S3Client:
         config:
           dir: "internal/testutils/s3mocks"

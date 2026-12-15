@@ -1,0 +1,82 @@
+.book-body {
+  container: reading-pane / inline-size;
+}
+
+.book-header .tmc-header-nav {
+  display: none;
+}
+
+@container reading-pane (max-width: 1240px) {
+  .book-header .tmc-header-nav {
+    display: block;
+    font-size: 20px;
+  }
+
+  .book-body .navigation {
+    display: none;
+  }
+}
+
+/* The theme transforms .book-body here, so the fixed header is sized relative to it */
+@media (max-width: 600px) {
+  .book.with-summary .book-body .book-header {
+    width: 100%;
+  }
+
+  /* Ignore inline offsets left by the splitter plugin after resizing from a wider window */
+  .book-body {
+    left: 0 !important;
+  }
+
+  .book-summary {
+    width: calc(100% - 60px) !important;
+    left: -100% !important;
+  }
+
+  .book.with-summary .book-summary {
+    left: 0 !important;
+  }
+}
+
+@media (min-width: 601px) {
+  .book {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .book-summary {
+    grid-column: 1;
+    grid-row: 1;
+    position: relative !important;
+    left: 0 !important;
+    max-width: calc(100vw - 150px);
+  }
+
+  .book:not(.with-summary) .book-summary {
+    display: none;
+  }
+
+  /* Make .book-body the containing block for fixed children so they follow the splitter width */
+  .book-body {
+    grid-column: 2;
+    grid-row: 1;
+    position: relative !important;
+    left: 0 !important;
+    transform: translateZ(0);
+  }
+
+  /* The fixed header is now sized relative to .book-body, not the viewport */
+  .book.with-summary .book-body .book-header {
+    width: 100%;
+  }
+}
+
+@container reading-pane (width > 1240px) {
+  .book-body .navigation {
+    position: fixed;
+  }
+
+  .book-body .navigation.navigation-next {
+    right: var(--tmc-scrollbar-width, 0px);
+  }
+}
