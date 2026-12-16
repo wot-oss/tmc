@@ -3,12 +3,12 @@ info:
   title: Thing Model Catalog - OpenAPI 3.0
   version: 0.1.5
   description: "This is the Thing Model Catalog API specification."
-  contact: {}  
+  contact: {}
 externalDocs:
   description: Find out more about Thing Model Catalog
   url: https://github.com/wot-oss/tmc
 servers:
-  - url: ''
+  - url: ""
 security:
   - BearerAuth: []
 tags:
@@ -39,48 +39,48 @@ paths:
       description: Returns the catalogs inventory
       operationId: getInventory
       parameters:
-        - $ref: '#/components/parameters/RepoConstraint'
-        - name: 'filter.author'
+        - $ref: "#/components/parameters/RepoConstraint"
+        - name: "filter.author"
           in: query
           description: |
             Filters the inventory by one or more authors having exact match.  
             The filter works additive to other filters.
           schema:
             type: string
-          example: 'MyCompany,siemens'
-        - name: 'filter.manufacturer'
+          example: "MyCompany,siemens"
+        - name: "filter.manufacturer"
           in: query
           description: |
             Filters the inventory by one or more manufacturers having exact match.  
             The filter works additive to other filters.
           schema:
             type: string
-          example: 'BarTech,siemens'
-        - name: 'filter.mpn'
+          example: "BarTech,siemens"
+        - name: "filter.mpn"
           in: query
           description: |
             Filters the inventory by one ore more mpn (manufacturer part number) having exact match.   
             The filter works additive to other filters.
           schema:
             type: string
-          example: 'BazLamp,POC1000'
-        - name: 'filter.protocol'
+          example: "BazLamp,POC1000"
+        - name: "filter.protocol"
           in: query
           description: |
             Filters the inventory by one ore more URL protocol schemes having exact match.   
             The filter works additive to other filters.
           schema:
             type: string
-          example: 'http,https'
-        - name: 'filter.name'
+          example: "http,https"
+        - name: "filter.name"
           in: query
           description: |
             Filters the inventory by inventory entry name having a prefix match of full path parts.   
             The filter works additive to other filters.
           schema:
             type: string
-          example: 'siemens/siemens/poc1000'
-        - name: 'filter.latest'
+          example: "siemens/siemens/poc1000"
+        - name: "filter.latest"
           in: query
           description: |
             Filters the inventory to return only the latest versions of data.
@@ -88,7 +88,7 @@ paths:
           schema:
             type: boolean
           example: true
-        - name: 'filter.changedSince'
+        - name: "filter.changedSince"
           in: query
           description: |
             Filters the inventory to return only the entries that have changed since the specified date (given in YYYYMMDDhhmmss format).
@@ -96,8 +96,8 @@ paths:
             Also, providing only YYYY, or YYYYMM, or YYYYMMDD, etc. is accepted, and the missing time parts are automatically filled with zeros, resulting in filtering for changes since the provided date with a precision corresponding to the provided time parts. For example, `?filter.changedSince=202601` will filter for entries changed since January 1st, 2026, 00:00:00.
           schema:
             type: string
-          example: '20260101000000'
-        - name: 'page'
+          example: "20260101000000"
+        - name: "page"
           in: query
           description: |
             Page number for pagination (starting from 1)
@@ -110,7 +110,7 @@ paths:
             type: integer
             minimum: 1
           example: 1
-        - name: 'pageSize'
+        - name: "pageSize"
           in: query
           description: |
             Number of InventoryEntries per page for pagination.
@@ -124,44 +124,44 @@ paths:
             minimum: 1
             maximum: 100
           example: 100
-        - name: 'search'
+        - name: "search"
           in: query
           description: |
             Searches the inventory for TMs that match the search query. Accepts queries in bleve search engine syntax.    
             Is mutually exclusive with filters.
           schema:
             type: string
-          example: ''
+          example: ""
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/InventoryResponse'
+                $ref: "#/components/schemas/InventoryResponse"
               examples:
                 inventory:
-                  $ref: '#/components/examples/InventoryResponseExample'
-        '400':
+                  $ref: "#/components/examples/InventoryResponseExample"
+        "400":
           description: Invalid filter or search parameter supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '502':
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
           description: Upstream repository error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /inventory/{tmID}:
     get:
       tags:
@@ -170,38 +170,38 @@ paths:
       description: Returns the metadata of a single TM as a list which contains at most one inventory entry per repository
       operationId: getInventoryByID
       parameters:
-        - $ref: '#/components/parameters/TMID'
-        - $ref: '#/components/parameters/RepoConstraint'
+        - $ref: "#/components/parameters/TMID"
+        - $ref: "#/components/parameters/RepoConstraint"
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/InventoryEntryVersionsResponse'
+                $ref: "#/components/schemas/InventoryEntryVersionsResponse"
               examples:
                 inventoryEntryVersion:
-                  $ref: '#/components/examples/InventoryEntryVersionsResponseExample'
-        '400':
+                  $ref: "#/components/examples/InventoryEntryVersionsResponseExample"
+        "400":
           description: Invalid ID supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
           description: Inventory entry not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /inventory/.latest/{fetchName}:
     get:
       tags:
@@ -210,38 +210,38 @@ paths:
       description: Returns the metadata of the most recent TM version matching the fetch name
       operationId: getInventoryByFetchName
       parameters:
-        - $ref: '#/components/parameters/RepoConstraint'
-        - $ref: '#/components/parameters/FetchName'
+        - $ref: "#/components/parameters/RepoConstraint"
+        - $ref: "#/components/parameters/FetchName"
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/InventoryEntryVersionResponse'
+                $ref: "#/components/schemas/InventoryEntryVersionResponse"
               examples:
                 inventoryEntryVersion:
-                  $ref: '#/components/examples/InventoryEntryVersionResponseExample'
-        '400':
+                  $ref: "#/components/examples/InventoryEntryVersionResponseExample"
+        "400":
           description: Invalid fetch name supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
           description: Inventory entry not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /inventory/.tmName/{tmName}:
     get:
       tags:
@@ -256,49 +256,49 @@ paths:
           required: true
           schema:
             type: string
-          example: 'siemens/siemens/poc1000'
-        - $ref: '#/components/parameters/RepoConstraint'
+          example: "siemens/siemens/poc1000"
+        - $ref: "#/components/parameters/RepoConstraint"
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/InventoryEntryResponse'
+                $ref: "#/components/schemas/InventoryEntryResponse"
               examples:
                 inventoryEntry:
-                  $ref: '#/components/examples/InventoryEntryResponseExample'
-        '400':
+                  $ref: "#/components/examples/InventoryEntryResponseExample"
+        "400":
           description: Invalid TM name supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
           description: Inventory entry not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /thing-models/{tmID}:
     get:
       tags:
         - thing-models
       summary: Get the content of a Thing Model by its ID
-      description: > 
+      description: >
         Returns the actual content of a Thing Model.
       operationId: getThingModelById
       parameters:
-        - $ref: '#/components/parameters/TMID'
-        - $ref: '#/components/parameters/RepoConstraint'
+        - $ref: "#/components/parameters/TMID"
+        - $ref: "#/components/parameters/RepoConstraint"
         - name: restoreId
           in: query
           description: restore the TM's original external id, if it had one
@@ -306,7 +306,7 @@ paths:
           schema:
             type: boolean
       responses:
-        '200':
+        "200":
           description: |
             Successful operation 
 
@@ -315,26 +315,26 @@ paths:
             application/tm+json:
               schema:
                 type: object
-        '400':
+        "400":
           description: Invalid ID or fetch name supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
           description: Content of the Thing Model not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
     delete:
       tags:
         - thing-models
@@ -346,8 +346,8 @@ paths:
         or by mistake. It is mandatory to provide the query parameter ?force=true to delete a TM.
       operationId: deleteThingModelById
       parameters:
-        - $ref: '#/components/parameters/TMID'
-        - $ref: '#/components/parameters/RepoDisambiguator'
+        - $ref: "#/components/parameters/TMID"
+        - $ref: "#/components/parameters/RepoDisambiguator"
         - name: force
           in: query
           description: flag to force the deletion. must be set to "true"
@@ -355,37 +355,37 @@ paths:
           schema:
             type: string
       responses:
-        '204':
+        "204":
           description: Successful operation
-        '400':
+        "400":
           description: Invalid ID or 'force' parameter supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
           description: Thing Model not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /thing-models/.latest/{fetchName}:
     get:
       tags:
         - thing-models
       summary: Get the content of a Thing Model by fetch name
-      description: > 
+      description: >
         Returns the actual content of the Thing Model selected by given fetch name.
       operationId: getThingModelByFetchName
       parameters:
-        - $ref: '#/components/parameters/RepoConstraint'
-        - $ref: '#/components/parameters/FetchName'
+        - $ref: "#/components/parameters/RepoConstraint"
+        - $ref: "#/components/parameters/FetchName"
         - name: restoreId
           in: query
           description: restore the TM's original external id, if it had one
@@ -393,7 +393,7 @@ paths:
           schema:
             type: boolean
       responses:
-        '200':
+        "200":
           description: |
             Successful operation 
 
@@ -402,26 +402,26 @@ paths:
             application/tm+json:
               schema:
                 type: object
-        '400':
+        "400":
           description: Invalid ID or fetch name supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
           description: Content of the Thing Model not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /thing-models/{tmID}/.attachments:
     get:
       tags:
@@ -430,76 +430,75 @@ paths:
       description: Returns the list of attachments to a Thing Model
       operationId: listThingModelAttachmentsById
       parameters:
-        - $ref: '#/components/parameters/TMID'
-        - $ref: '#/components/parameters/RepoDisambiguator'
+        - $ref: "#/components/parameters/TMID"
+        - $ref: "#/components/parameters/RepoDisambiguator"
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AttachmentsList'
-        '400':
+                $ref: "#/components/schemas/AttachmentsList"
+        "400":
           description: Invalid ID supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
           description: Thing Model not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /thing-models/{tmID}/.attachments/{attachmentFileName}:
     get:
       tags:
         - attachments
       summary: Get the actual content of an attachment to a Thing Model
-      description:
-        Returns the content of an attachment to a Thing Model.
+      description: Returns the content of an attachment to a Thing Model.
         Use '/thing-models/.tmName/{tmName}/.attachments/{attachmentFileName}' endpoint to get TM name's attachments
       operationId: getThingModelAttachmentByName
       parameters:
-        - $ref: '#/components/parameters/TMID'
-        - $ref: '#/components/parameters/AttachmentFileName'
-        - $ref: '#/components/parameters/RepoDisambiguator'
+        - $ref: "#/components/parameters/TMID"
+        - $ref: "#/components/parameters/AttachmentFileName"
+        - $ref: "#/components/parameters/RepoDisambiguator"
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/octet-stream:
               schema:
                 type: string
                 format: binary
-        '400':
+        "400":
           description: Invalid ID requested
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
           description: TM or attachment not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
     put:
       tags:
         - attachments
@@ -507,41 +506,41 @@ paths:
       description: Upload an attachment to a Thing Model
       operationId: putTMIDAttachment
       parameters:
-        - $ref: '#/components/parameters/TMID'
-        - $ref: '#/components/parameters/AttachmentFileName'
-        - $ref: '#/components/parameters/RepoDisambiguator'
-        - $ref: '#/components/parameters/ForceImport'
+        - $ref: "#/components/parameters/TMID"
+        - $ref: "#/components/parameters/AttachmentFileName"
+        - $ref: "#/components/parameters/RepoDisambiguator"
+        - $ref: "#/components/parameters/ForceImport"
       requestBody:
         description: Add a new attachment or overwrite an existing one
         content:
-          '*/*':
+          "*/*":
             schema:
               type: string
               format: binary
         required: true
       responses:
-        '204':
+        "204":
           description: Successfully imported
-        '400':
+        "400":
           description: Invalid ID supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '409':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "409":
           description: Conflict, attachment already exists
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
     delete:
       tags:
         - attachments
@@ -549,32 +548,32 @@ paths:
       description: Delete an attachment to a Thing Model
       operationId: deleteThingModelAttachmentByName
       parameters:
-        - $ref: '#/components/parameters/TMID'
-        - $ref: '#/components/parameters/AttachmentFileName'
-        - $ref: '#/components/parameters/RepoDisambiguator'
+        - $ref: "#/components/parameters/TMID"
+        - $ref: "#/components/parameters/AttachmentFileName"
+        - $ref: "#/components/parameters/RepoDisambiguator"
       responses:
-        '204':
+        "204":
           description: Successful operation
-        '400':
+        "400":
           description: Invalid ID or inventory name supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
           description: Thing Model or inventory name or attachment not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /thing-models/.tmName/{tmName}/.attachments:
     get:
       tags:
@@ -589,47 +588,46 @@ paths:
           required: true
           schema:
             type: string
-          example: 'siemens/siemens/poc1000'
-        - $ref: '#/components/parameters/RepoDisambiguator'
+          example: "siemens/siemens/poc1000"
+        - $ref: "#/components/parameters/RepoDisambiguator"
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AttachmentsList'
-        '400':
+                $ref: "#/components/schemas/AttachmentsList"
+        "400":
           description: Invalid TM name supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
           description: TM name not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /thing-models/.tmName/{tmName}/.attachments/{attachmentFileName}:
     get:
       tags:
         - attachments
       summary: Get the actual content of an attachment to a TM name
-      description:
-        Returns the content of an attachment to a TM name
+      description: Returns the content of an attachment to a TM name
       operationId: getTMNameAttachment
       parameters:
-        - $ref: '#/components/parameters/TMName'
-        - $ref: '#/components/parameters/AttachmentFileName'
-        - $ref: '#/components/parameters/RepoDisambiguator'
+        - $ref: "#/components/parameters/TMName"
+        - $ref: "#/components/parameters/AttachmentFileName"
+        - $ref: "#/components/parameters/RepoDisambiguator"
         - name: concat
           in: query
           description: Fetch a concatenation of the attachment to a TM name and homonymous attachments to all of its versions
@@ -637,33 +635,33 @@ paths:
           schema:
             type: boolean
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/octet-stream:
               schema:
                 type: string
                 format: binary
-        '400':
+        "400":
           description: Invalid TM name requested
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
           description: TM name or attachment not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
     put:
       tags:
         - attachments
@@ -671,41 +669,41 @@ paths:
       description: Upload an attachment to a TM name
       operationId: putTMNameAttachment
       parameters:
-        - $ref: '#/components/parameters/TMName'
-        - $ref: '#/components/parameters/AttachmentFileName'
-        - $ref: '#/components/parameters/RepoDisambiguator'
-        - $ref: '#/components/parameters/ForceImport'
+        - $ref: "#/components/parameters/TMName"
+        - $ref: "#/components/parameters/AttachmentFileName"
+        - $ref: "#/components/parameters/RepoDisambiguator"
+        - $ref: "#/components/parameters/ForceImport"
       requestBody:
         description: Add a new attachment or overwrite an existing one
         content:
-          '*/*':
+          "*/*":
             schema:
               type: string
               format: binary
         required: true
       responses:
-        '204':
+        "204":
           description: Successfully added
-        '400':
+        "400":
           description: Invalid TM name supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '409':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "409":
           description: Conflict, attachment already exists
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
     delete:
       tags:
         - attachments
@@ -713,32 +711,32 @@ paths:
       description: Delete an attachment to a TM name
       operationId: deleteTMNameAttachment
       parameters:
-        - $ref: '#/components/parameters/TMName'
-        - $ref: '#/components/parameters/AttachmentFileName'
-        - $ref: '#/components/parameters/RepoDisambiguator'
+        - $ref: "#/components/parameters/TMName"
+        - $ref: "#/components/parameters/AttachmentFileName"
+        - $ref: "#/components/parameters/RepoDisambiguator"
       responses:
-        '204':
+        "204":
           description: Successful operation
-        '400':
+        "400":
           description: Invalid TM name supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
           description: TM name or attachment not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /thing-models:
     post:
       tags:
@@ -747,8 +745,8 @@ paths:
       description: Import a Thing Model
       operationId: importThingModel
       parameters:
-        - $ref: '#/components/parameters/RepoDisambiguator'
-        - $ref: '#/components/parameters/ForceImport'
+        - $ref: "#/components/parameters/RepoDisambiguator"
+        - $ref: "#/components/parameters/ForceImport"
         - name: optPath
           in: query
           description: optional path parts to append to the target path (and id) of imported TM, after the mandatory path structure
@@ -758,7 +756,7 @@ paths:
       requestBody:
         description: |
           Import a Thing Model  
-          
+
           **For the schema of a Thing Model see** [Thing Model JSON schema](https://github.com/w3c/wot-thing-description/blob/main/validation/tm-json-schema-validation.json)
         content:
           application/json:
@@ -766,35 +764,35 @@ paths:
               type: object
             examples:
               payload:
-                $ref: '#/components/examples/ImportTMPayloadExample'
+                $ref: "#/components/examples/ImportTMPayloadExample"
         required: true
       responses:
-        '201':
+        "201":
           description: Successfully imported
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ImportThingModelResponse'
-        '400':
+                $ref: "#/components/schemas/ImportThingModelResponse"
+        "400":
           description: Invalid request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '409':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "409":
           description: Conflict, Thing Model already exists
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /repos/export:
     get:
       tags:
@@ -803,27 +801,27 @@ paths:
       description: Download the whole catalog as a zip file after a succesful export request
       operationId: getExportedCatalog
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/zip:
               schema:
                 type: string
                 format: binary
-        '409':
+        "409":
           description: Conflict, export is not yet complete or has failed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
     post:
       tags:
         - repos
@@ -831,34 +829,34 @@ paths:
       description: Trigger exporting the whole catalog as a zip file
       operationId: exportCatalog
       parameters:
-        - $ref: '#/components/parameters/RepoDisambiguator'
+        - $ref: "#/components/parameters/RepoDisambiguator"
       responses:
-        '202':
+        "202":
           description: Export successfully triggered
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ExportCatalogTriggerResponse'
-        '400':
+                $ref: "#/components/schemas/ExportCatalogTriggerResponse"
+        "400":
           description: Invalid request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '409':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "409":
           description: Conflict, export catalog is already executed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /authors:
     get:
       tags:
@@ -867,7 +865,7 @@ paths:
       description: Returns the contained authors of the inventory
       operationId: getAuthors
       parameters:
-        - name: 'filter.manufacturer'
+        - name: "filter.manufacturer"
           in: query
           description: |
             Filters the authors according to whether they have inventory entries  
@@ -875,8 +873,8 @@ paths:
             The filter works additive to other filters.
           schema:
             type: string
-          example: 'BarTech,siemens'
-        - name: 'filter.mpn'
+          example: "BarTech,siemens"
+        - name: "filter.mpn"
           in: query
           description: |
             Filters the authors according to whether they have inventory entries    
@@ -884,8 +882,8 @@ paths:
             The filter works additive to other filters.
           schema:
             type: string
-          example: 'BazLamp,POC1000'
-        - name: 'filter.protocol'
+          example: "BazLamp,POC1000"
+        - name: "filter.protocol"
           in: query
           description: |
             Filters the authors according to whether they have inventory entries    
@@ -893,31 +891,31 @@ paths:
             The filter works additive to other filters.
           schema:
             type: string
-          example: 'http,https'
+          example: "http,https"
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthorsResponse'
+                $ref: "#/components/schemas/AuthorsResponse"
               examples:
                 authors:
-                  $ref: '#/components/examples/AuthorsResponseExample'
-        '400':
+                  $ref: "#/components/examples/AuthorsResponseExample"
+        "400":
           description: Invalid filter parameter supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /authors/{authorName}/.attachments:
     get:
       tags:
@@ -932,42 +930,41 @@ paths:
           required: true
           schema:
             type: string
-          example: 'siemens'
-        - $ref: '#/components/parameters/RepoDisambiguator'
+          example: "siemens"
+        - $ref: "#/components/parameters/RepoDisambiguator"
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AttachmentsList'
-        '400':
+                $ref: "#/components/schemas/AttachmentsList"
+        "400":
           description: Invalid request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
           description: No authors found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /authors/{authorName}/.attachments/{attachmentFileName}:
     get:
       tags:
         - attachments
       summary: Get the actual content of an attachment to an author
-      description:
-        Returns the content of an attachment to an author
+      description: Returns the content of an attachment to an author
       operationId: getAuthorAttachmentByName
       parameters:
         - name: authorName
@@ -976,43 +973,43 @@ paths:
           required: true
           schema:
             type: string
-          example: 'siemens'
+          example: "siemens"
         - name: attachmentFileName
           in: path
           description: Name of attachment file
           required: true
           schema:
             type: string
-          example: 'datasheet.pdf'
-        - $ref: '#/components/parameters/RepoDisambiguator'
+          example: "datasheet.pdf"
+        - $ref: "#/components/parameters/RepoDisambiguator"
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/octet-stream:
               schema:
                 type: string
                 format: binary
-        '400':
+        "400":
           description: Invalid ID requested
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
           description: Author or attachment not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
     put:
       tags:
         - attachments
@@ -1026,47 +1023,47 @@ paths:
           required: true
           schema:
             type: string
-          example: 'siemens'
+          example: "siemens"
         - name: attachmentFileName
           in: path
           description: Name of attachment file
           required: true
           schema:
             type: string
-          example: 'datasheet.pdf'
-        - $ref: '#/components/parameters/RepoDisambiguator'
-        - $ref: '#/components/parameters/ForceImport'
+          example: "datasheet.pdf"
+        - $ref: "#/components/parameters/RepoDisambiguator"
+        - $ref: "#/components/parameters/ForceImport"
       requestBody:
         description: Add a new attachment or overwrite an existing one
         content:
-          '*/*':
+          "*/*":
             schema:
               type: string
               format: binary
         required: true
       responses:
-        '204':
+        "204":
           description: Successfully added
-        '400':
+        "400":
           description: Invalid author name supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '409':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "409":
           description: Conflict, attachment already exists
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
     delete:
       tags:
         - attachments
@@ -1080,38 +1077,38 @@ paths:
           required: true
           schema:
             type: string
-          example: 'siemens'
+          example: "siemens"
         - name: attachmentFileName
           in: path
           description: Name of attachment file
           required: true
           schema:
             type: string
-          example: 'datasheet.pdf'
-        - $ref: '#/components/parameters/RepoDisambiguator'
+          example: "datasheet.pdf"
+        - $ref: "#/components/parameters/RepoDisambiguator"
       responses:
-        '204':
+        "204":
           description: Successful operation
-        '400':
+        "400":
           description: Invalid author name supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
           description: Author or attachment not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /manufacturers:
     get:
       tags:
@@ -1120,15 +1117,15 @@ paths:
       description: Returns the contained manufacturers of the inventory
       operationId: getManufacturers
       parameters:
-        - name: 'filter.author'
+        - name: "filter.author"
           in: query
           description: |
             Filters the manufacturers according to whether they belong to at least one of the given authors with an exact match.       
             The filter works additive to other filters.
           schema:
             type: string
-          example: 'MyCompany,siemens'
-        - name: 'filter.mpn'
+          example: "MyCompany,siemens"
+        - name: "filter.mpn"
           in: query
           description: |
             Filters the manufacturers according to whether they have inventory entries    
@@ -1136,8 +1133,8 @@ paths:
             The filter works additive to other filters.
           schema:
             type: string
-          example: 'BazLamp,POC1000'
-        - name: 'filter.protocol'
+          example: "BazLamp,POC1000"
+        - name: "filter.protocol"
           in: query
           description: |
             Filters the manufacturers according to whether they have inventory entries    
@@ -1145,31 +1142,31 @@ paths:
             The filter works additive to other filters.
           schema:
             type: string
-          example: 'http,https'
+          example: "http,https"
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ManufacturersResponse'
+                $ref: "#/components/schemas/ManufacturersResponse"
               examples:
                 manufacturers:
-                  $ref: '#/components/examples/ManufacturersResponseExample'
-        '400':
+                  $ref: "#/components/examples/ManufacturersResponseExample"
+        "400":
           description: Invalid filter parameter supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /manufacturers/{authorName}/{manufacturerName}/.attachments:
     get:
       tags:
@@ -1184,49 +1181,48 @@ paths:
           required: true
           schema:
             type: string
-          example: 'siemens'
+          example: "siemens"
         - name: manufacturerName
           in: path
           description: Name of manufacturer
           required: true
           schema:
             type: string
-          example: 'siemens'
-        - $ref: '#/components/parameters/RepoDisambiguator'
+          example: "siemens"
+        - $ref: "#/components/parameters/RepoDisambiguator"
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AttachmentsList'
-        '400':
+                $ref: "#/components/schemas/AttachmentsList"
+        "400":
           description: Invalid request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
           description: No manufacturers found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /manufacturers/{authorName}/{manufacturerName}/.attachments/{attachmentFileName}:
     get:
       tags:
         - attachments
       summary: Get the actual content of an attachment to a manufacturer
-      description:
-        Returns the content of an attachment to a manufacturer
+      description: Returns the content of an attachment to a manufacturer
       operationId: getManufacturerAttachmentByName
       parameters:
         - name: authorName
@@ -1235,50 +1231,50 @@ paths:
           required: true
           schema:
             type: string
-          example: 'siemens'
+          example: "siemens"
         - name: manufacturerName
           in: path
           description: Name of manufacturer
           required: true
           schema:
             type: string
-          example: 'siemens'
+          example: "siemens"
         - name: attachmentFileName
           in: path
           description: Name of attachment file
           required: true
           schema:
             type: string
-          example: 'datasheet.pdf'
-        - $ref: '#/components/parameters/RepoDisambiguator'
+          example: "datasheet.pdf"
+        - $ref: "#/components/parameters/RepoDisambiguator"
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/octet-stream:
               schema:
                 type: string
                 format: binary
-        '400':
+        "400":
           description: Invalid ID requested
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
           description: Manufacturer or attachment not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
     put:
       tags:
         - attachments
@@ -1292,54 +1288,54 @@ paths:
           required: true
           schema:
             type: string
-          example: 'siemens'
+          example: "siemens"
         - name: manufacturerName
           in: path
           description: Name of manufacturer
           required: true
           schema:
             type: string
-          example: 'siemens'
+          example: "siemens"
         - name: attachmentFileName
           in: path
           description: Name of attachment file
           required: true
           schema:
             type: string
-          example: 'datasheet.pdf'
-        - $ref: '#/components/parameters/RepoDisambiguator'
-        - $ref: '#/components/parameters/ForceImport'
+          example: "datasheet.pdf"
+        - $ref: "#/components/parameters/RepoDisambiguator"
+        - $ref: "#/components/parameters/ForceImport"
       requestBody:
         description: Add a new attachment or overwrite an existing one
         content:
-          '*/*':
+          "*/*":
             schema:
               type: string
               format: binary
         required: true
       responses:
-        '204':
+        "204":
           description: Successfully added
-        '400':
+        "400":
           description: Invalid author or manufacturer name supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '409':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "409":
           description: Conflict, attachment already exists
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
     delete:
       tags:
         - attachments
@@ -1353,45 +1349,45 @@ paths:
           required: true
           schema:
             type: string
-          example: 'siemens'
+          example: "siemens"
         - name: manufacturerName
           in: path
           description: Name of manufacturer
           required: true
           schema:
             type: string
-          example: 'siemens'
+          example: "siemens"
         - name: attachmentFileName
           in: path
           description: Name of attachment file
           required: true
           schema:
             type: string
-          example: 'datasheet.pdf'
-        - $ref: '#/components/parameters/RepoDisambiguator'
+          example: "datasheet.pdf"
+        - $ref: "#/components/parameters/RepoDisambiguator"
       responses:
-        '204':
+        "204":
           description: Successful operation
-        '400':
+        "400":
           description: Invalid author or manufacturer name supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
           description: Manufacturer or attachment not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /mpns:
     get:
       tags:
@@ -1400,23 +1396,23 @@ paths:
       description: Returns the mpns (manufacturer part numbers) of the inventory
       operationId: getMpns
       parameters:
-        - name: 'filter.author'
+        - name: "filter.author"
           in: query
           description: |
             Filters the mpns according to whether they belong to at least one of the given authors with an exact match.   
             The filter works additive to other filters.
           schema:
             type: string
-          example: 'MyCompany,siemens'
-        - name: 'filter.manufacturer'
+          example: "MyCompany,siemens"
+        - name: "filter.manufacturer"
           in: query
           description: |
             Filters the mpns according to whether they belong to at least one of the given manufacturers with an exact match.   
             The filter works additive to other filters.
           schema:
             type: string
-          example: 'BarTech,siemens'
-        - name: 'filter.protocol'
+          example: "BarTech,siemens"
+        - name: "filter.protocol"
           in: query
           description: |
             Filters the mpns according to whether they have inventory entries    
@@ -1424,31 +1420,31 @@ paths:
             The filter works additive to other filters.
           schema:
             type: string
-          example: 'http,https'
+          example: "http,https"
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MpnsResponse'
+                $ref: "#/components/schemas/MpnsResponse"
               examples:
                 mpns:
-                  $ref: '#/components/examples/MpnsResponseExample'
-        '400':
+                  $ref: "#/components/examples/MpnsResponseExample"
+        "400":
           description: Invalid filter parameter supplied
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /protocols:
     get:
       tags:
@@ -1457,48 +1453,48 @@ paths:
       description: Get the list of all supported protocols,  supported by the inventory entries.
       operationId: getProtocols
       parameters:
-        - name: 'filter.author'
+        - name: "filter.author"
           in: query
           description: |
             Filters the protocols according to whether they belong to at least one of the given authors with an exact match.   
             The filter works additive to other filters.
           schema:
             type: string
-          example: 'JohnDoe,JaneSmith'
-        - name: 'filter.manufacturer'
+          example: "JohnDoe,JaneSmith"
+        - name: "filter.manufacturer"
           in: query
           description: |
             Filters the protocols according to whether they belong to at least one of the given manufacturers with an exact match.   
             The filter works additive to other filters.
           schema:
             type: string
-          example: 'BarTech,siemens'
-        - name: 'filter.mpn'
+          example: "BarTech,siemens"
+        - name: "filter.mpn"
           in: query
           description: |
             Filters the protocols according to whether they belong to at least one of the given MPNs with an exact match.   
             The filter works additive to other filters.
           schema:
             type: string
-          example: 'MPN123,MPN456'
+          example: "MPN123,MPN456"
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProtocolsResponse'
+                $ref: "#/components/schemas/ProtocolsResponse"
               examples:
                 protocols:
-                  $ref: '#/components/examples/ProtocolsResponseExample'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '500':
+                  $ref: "#/components/examples/ProtocolsResponseExample"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /repos:
     get:
       tags:
@@ -1510,29 +1506,29 @@ paths:
         specify a target repository for write operations.
       operationId: getRepos
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ReposResponse'
+                $ref: "#/components/schemas/ReposResponse"
               examples:
                 repos:
-                  $ref: '#/components/examples/ReposResponseExample'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '500':
+                  $ref: "#/components/examples/ReposResponseExample"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '502':
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
           description: Upstream repository error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /healthz:
     get:
       tags:
@@ -1541,20 +1537,20 @@ paths:
       description: Get the overall health of the service, aggregates the responses from the /health/live and /health/ready
       operationId: getHealth
       responses:
-        '204':
+        "204":
           description: Successful operation
           headers:
             Cache-Control:
               schema:
                 type: string
-                default: 'no-cache, no-store, max-age=0, must-revalidate'
-              description: 'no-cache, no-store, max-age=0, must-revalidate'
-        '503':
+                default: "no-cache, no-store, max-age=0, must-revalidate"
+              description: "no-cache, no-store, max-age=0, must-revalidate"
+        "503":
           description: Service unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /healthz/live:
     get:
       tags:
@@ -1563,20 +1559,20 @@ paths:
       description: Returns the liveliness of the service, or whether it encountered a bug or deadlock
       operationId: getHealthLive
       responses:
-        '204':
+        "204":
           description: Successful operation
           headers:
             Cache-Control:
               schema:
                 type: string
-                default: 'no-cache, no-store, max-age=0, must-revalidate'
-              description: 'no-cache, no-store, max-age=0, must-revalidate'
-        '503':
+                default: "no-cache, no-store, max-age=0, must-revalidate"
+              description: "no-cache, no-store, max-age=0, must-revalidate"
+        "503":
           description: Service unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /healthz/ready:
     get:
       tags:
@@ -1585,20 +1581,20 @@ paths:
       description: Returns the readiness of the service, or whether it is ready to process requests
       operationId: getHealthReady
       responses:
-        '204':
+        "204":
           description: Successful operation
           headers:
             Cache-Control:
               schema:
                 type: string
-                default: 'no-cache, no-store, max-age=0, must-revalidate'
-              description: 'no-cache, no-store, max-age=0, must-revalidate'
-        '503':
+                default: "no-cache, no-store, max-age=0, must-revalidate"
+              description: "no-cache, no-store, max-age=0, must-revalidate"
+        "503":
           description: Service unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /healthz/startup:
     get:
       tags:
@@ -1607,20 +1603,20 @@ paths:
       description: Returns whether the service is initialized
       operationId: getHealthStartup
       responses:
-        '204':
+        "204":
           description: Successful operation
           headers:
             Cache-Control:
               schema:
                 type: string
-                default: 'no-cache, no-store, max-age=0, must-revalidate'
-              description: 'no-cache, no-store, max-age=0, must-revalidate'
-        '503':
+                default: "no-cache, no-store, max-age=0, must-revalidate"
+              description: "no-cache, no-store, max-age=0, must-revalidate"
+        "503":
           description: Service unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /info:
     get:
       tags:
@@ -1629,23 +1625,23 @@ paths:
       description: Returns some static information about the Thing Model Catalog API
       operationId: getInfo
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/InfoResponse'
+                $ref: "#/components/schemas/InfoResponse"
               examples:
                 info:
-                  $ref: '#/components/examples/InfoResponseExample'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '500':
+                  $ref: "#/components/examples/InfoResponseExample"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
           description: Internal error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
   /.completions:
     get:
       tags:
@@ -1654,20 +1650,20 @@ paths:
       description: |
         For internal use only! Not to be relied on for any production purposes. 
         Returned results may not be complete or the signature may change incompatibly at any time.
-        
+
         Get completions for shell completion script
       operationId: getCompletions
       parameters:
-        - name: 'kind'
+        - name: "kind"
           in: query
           description: |
             Kind of data to complete
           schema:
             type: string
             enum:
-              - 'names'
-              - 'fetchNames'
-        - name: 'args'
+              - "names"
+              - "fetchNames"
+        - name: "args"
           in: query
           description: |
             Current args
@@ -1675,14 +1671,14 @@ paths:
             type: array
             items:
               type: string
-        - name: 'toComplete'
+        - name: "toComplete"
           in: query
           description: |
             Data to complete
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             text/plain:
@@ -1690,18 +1686,18 @@ paths:
                 type: array
                 items:
                   type: string
-        '400':
+        "400":
           description: Illegal query parameters
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Completions could not be built
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     InventoryEntry:
@@ -1715,22 +1711,22 @@ components:
       properties:
         tmName:
           type: string
-          example: 'siemens/siemens/poc1000'
+          example: "siemens/siemens/poc1000"
         schema:author:
-          $ref: '#/components/schemas/SchemaAuthor'
+          $ref: "#/components/schemas/SchemaAuthor"
         schema:manufacturer:
-          $ref: '#/components/schemas/SchemaManufacturer'
+          $ref: "#/components/schemas/SchemaManufacturer"
         schema:mpn:
           type: string
-          example: 'POC1000'
+          example: "POC1000"
         repo:
-          $ref: '#/components/schemas/SourceRepository'
+          $ref: "#/components/schemas/SourceRepository"
         versions:
           type: array
           items:
-            $ref: '#/components/schemas/InventoryEntryVersion'
+            $ref: "#/components/schemas/InventoryEntryVersion"
         links:
-          $ref: '#/components/schemas/InventoryEntryLinks'
+          $ref: "#/components/schemas/InventoryEntryLinks"
         attachments:
           $ref: "#/components/schemas/AttachmentsList"
     InventoryEntryVersionResponse:
@@ -1739,7 +1735,7 @@ components:
         - data
       properties:
         data:
-          $ref: '#/components/schemas/InventoryEntryVersion'
+          $ref: "#/components/schemas/InventoryEntryVersion"
     InventoryEntryVersionsResponse:
       type: object
       required:
@@ -1748,7 +1744,7 @@ components:
         data:
           type: array
           items:
-            $ref: '#/components/schemas/InventoryEntryVersion'
+            $ref: "#/components/schemas/InventoryEntryVersion"
     InventoryEntryVersion:
       required:
         - tmID
@@ -1761,25 +1757,25 @@ components:
       properties:
         tmID:
           type: string
-          example: 'siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json'
+          example: "siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json"
         externalID:
           type: string
-          example: 'e7f19370-84a3-11ee-b962-0242ac120002'
+          example: "e7f19370-84a3-11ee-b962-0242ac120002"
         description:
           type: string
-          example: 'The Powercenter 1000 is a data transceiver for SENTRON circuit protection devices.'
+          example: "The Powercenter 1000 is a data transceiver for SENTRON circuit protection devices."
         digest:
           type: string
-          example: 'e1594d08a01b'
+          example: "e1594d08a01b"
         version:
-          $ref: '#/components/schemas/ModelVersion'
+          $ref: "#/components/schemas/ModelVersion"
         timestamp:
           type: string
-          example: '20231201133246'
+          example: "20231201133246"
         repo:
-          $ref: '#/components/schemas/SourceRepository'
+          $ref: "#/components/schemas/SourceRepository"
         links:
-          $ref: '#/components/schemas/InventoryEntryVersionLinks'
+          $ref: "#/components/schemas/InventoryEntryVersionLinks"
         attachments:
           $ref: "#/components/schemas/AttachmentsList"
         protocols:
@@ -1790,7 +1786,7 @@ components:
             - "https"
             - "modbus+tcp"
         searchMatch:
-          $ref: '#/components/schemas/SearchMatch'
+          $ref: "#/components/schemas/SearchMatch"
     SearchMatch:
       type: object
       properties:
@@ -1810,7 +1806,7 @@ components:
         self:
           type: string
           format: uri-reference
-          example: './inventory/.tmname/siemens/siemens/poc1000'
+          example: "./inventory/.tmname/siemens/siemens/poc1000"
     InventoryEntryVersionLinks:
       type: object
       required:
@@ -1820,22 +1816,22 @@ components:
         self:
           type: string
           format: uri-reference
-          example: './inventory/siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json'
+          example: "./inventory/siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json"
         content:
           type: string
           format: uri-reference
-          example: './thing-models/siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json'
+          example: "./thing-models/siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json"
     InventoryResponse:
       type: object
       required:
         - data
       properties:
         meta:
-          $ref: '#/components/schemas/Meta'
+          $ref: "#/components/schemas/Meta"
         data:
           type: array
           items:
-            $ref: '#/components/schemas/InventoryEntry'
+            $ref: "#/components/schemas/InventoryEntry"
     InventoryEntryResponse:
       type: object
       required:
@@ -1844,14 +1840,14 @@ components:
         data:
           type: array
           items:
-            $ref: '#/components/schemas/InventoryEntry'
+            $ref: "#/components/schemas/InventoryEntry"
     ImportThingModelResponse:
       required:
         - data
       type: object
       properties:
         data:
-          $ref: '#/components/schemas/ImportThingModelResult'
+          $ref: "#/components/schemas/ImportThingModelResult"
     AuthorsResponse:
       type: object
       required:
@@ -1864,7 +1860,7 @@ components:
     AttachmentsList:
       type: array
       items:
-        $ref: '#/components/schemas/AttachmentsListEntry'
+        $ref: "#/components/schemas/AttachmentsListEntry"
     AttachmentsListEntry:
       type: object
       required:
@@ -1876,7 +1872,7 @@ components:
         mediaType:
           type: string
         links:
-          $ref: '#/components/schemas/AttachmentLinks'
+          $ref: "#/components/schemas/AttachmentLinks"
     AttachmentLinks:
       type: object
       required:
@@ -1885,10 +1881,10 @@ components:
         content:
           type: string
           format: uri-reference
-          example: './thing-models/siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json/.attachments/README.md'
+          example: "./thing-models/siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json/.attachments/README.md"
     SourceRepository:
       type: string
-      example: 'global'
+      example: "global"
       description: |
         The name of the source repository where the inventory entry or version resides. 
         May be left empty when there is only a single repository served by the backend and thus there is not need for
@@ -1928,7 +1924,7 @@ components:
         data:
           type: array
           items:
-            $ref: '#/components/schemas/RepoDescription'
+            $ref: "#/components/schemas/RepoDescription"
     RepoDescription:
       type: object
       required:
@@ -1945,7 +1941,7 @@ components:
       properties:
         schema:name:
           type: string
-          example: 'siemens'
+          example: "siemens"
     SchemaManufacturer:
       required:
         - schema:name
@@ -1953,14 +1949,14 @@ components:
       properties:
         schema:name:
           type: string
-          example: 'siemens'
+          example: "siemens"
     Meta:
       type: object
       required:
         - lastUpdated
       properties:
         page:
-          $ref: '#/components/schemas/MetaPage'
+          $ref: "#/components/schemas/MetaPage"
         lastUpdated:
           type: string
           description: RFC3339 timestamp
@@ -1978,7 +1974,7 @@ components:
         totalElements:
           type: integer
           description: total number of elements in the catalog
-        
+
     ModelVersion:
       required:
         - model
@@ -1986,7 +1982,7 @@ components:
       properties:
         model:
           type: string
-          example: '0.0.0'
+          example: "0.0.0"
     ImportThingModelResult:
       required:
         - tmID
@@ -1994,7 +1990,7 @@ components:
       properties:
         tmID:
           type: string
-          example: 'mycompany/bartech/bazlamp/v0.0.1-20240206122430-1fc13316b7d8.tm.json'
+          example: "mycompany/bartech/bazlamp/v0.0.1-20240206122430-1fc13316b7d8.tm.json"
         message:
           type: string
           example: "a TM with the same timestamp but different content exists under ID: mycompany/bartech/bazlamp/v0.0.1-20240206122430-1fc13316b7d8.tm.json"
@@ -2016,7 +2012,7 @@ components:
         name:
           type: string
         version:
-          $ref: '#/components/schemas/InfoVersion'
+          $ref: "#/components/schemas/InfoVersion"
         details:
           type: array
           items:
@@ -2064,11 +2060,11 @@ components:
         type: string
       examples:
         fullVersion:
-          value: 'siemens/siemens/poc1000:v1.2.3'
+          value: "siemens/siemens/poc1000:v1.2.3"
         major:
-          value: 'siemens/siemens/poc1000:1'
+          value: "siemens/siemens/poc1000:1"
         majorMinor:
-          value: 'siemens/siemens/poc1000:1.2'
+          value: "siemens/siemens/poc1000:1.2"
     TMID:
       name: tmID
       in: path
@@ -2076,7 +2072,7 @@ components:
       required: true
       schema:
         type: string
-      example: 'siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json'
+      example: "siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json"
     TMName:
       name: tmName
       in: path
@@ -2087,9 +2083,9 @@ components:
         type: string
       examples:
         basic:
-          value: 'siemens/siemens/poc1000'
+          value: "siemens/siemens/poc1000"
         withOptionalPath:
-          value: 'siemens/siemens/poc1000/variants/with-bluetooth'
+          value: "siemens/siemens/poc1000/variants/with-bluetooth"
     ForceImport:
       name: force
       in: query
@@ -2104,7 +2100,7 @@ components:
       required: true
       schema:
         type: string
-      example: 'README.md'
+      example: "README.md"
     RepoDisambiguator:
       name: repo
       in: query
@@ -2112,15 +2108,15 @@ components:
       required: false
       schema:
         type: string
-      example: 'global'
+      example: "global"
     RepoConstraint:
-      name: 'repo'
+      name: "repo"
       in: query
       description: Source repository name. Optionally constrains the results to only those from given named repository. See '/repos'
       required: false
       schema:
         type: string
-      example: 'global'
+      example: "global"
 
   responses:
     UnauthorizedError:
@@ -2132,231 +2128,230 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
   examples:
     InventoryEntryResponseExample:
       value:
         data:
-          - 'links':
-              'self': './inventory/.tmName/siemens/siemens/poc1000'
-            'tmName': 'siemens/siemens/poc1000'
-            'schema:author':
-              'schema:name': 'siemens'
-            'schema:manufacturer':
-              'schema:name': 'siemens'
-            'schema:mpn': 'POC1000'
-            'versions':
-              - 'description': 'The Powercenter 1000 is a data transceiver for SENTRON circuit protection devices.'
-                'digest': '2cd14601ef09'
-                'externalID': '{{ID}}'
-                'links':
-                  'self': './inventory/siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json'
-                  'content': './thing-models/siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json'
-                'timestamp': '20240108112117'
-                'tmID': 'siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json'
-                'protocols':
+          - "links":
+              "self": "./inventory/.tmName/siemens/siemens/poc1000"
+            "tmName": "siemens/siemens/poc1000"
+            "schema:author":
+              "schema:name": "siemens"
+            "schema:manufacturer":
+              "schema:name": "siemens"
+            "schema:mpn": "POC1000"
+            "versions":
+              - "description": "The Powercenter 1000 is a data transceiver for SENTRON circuit protection devices."
+                "digest": "2cd14601ef09"
+                "externalID": "{{ID}}"
+                "links":
+                  "self": "./inventory/siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json"
+                  "content": "./thing-models/siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json"
+                "timestamp": "20240108112117"
+                "tmID": "siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json"
+                "protocols":
                   - "modbus+tcp"
-                'version':
-                  'model': '1.0.0'
-              - 'description': 'The Powercenter 1000 is a data transceiver for SENTRON circuit protection devices.'
-                'digest': 'f4184d08a02c'
-                'externalID': '{{ID}}'
-                'links':
-                  'self': './inventory/siemens/siemens/poc1000/v0.0.0-20231217140234-f4184d08a02c.tm.json'
-                  'content': './thing-models/siemens/siemens/poc1000/v0.0.0-20231217140234-f4184d08a02c.tm.json'
-                'timestamp': '20231217140234'
-                'tmID': 'siemens/siemens/poc1000/v0.0.0-20231217140234-f4184d08a02c.tm.json'
-                'protocols':
+                "version":
+                  "model": "1.0.0"
+              - "description": "The Powercenter 1000 is a data transceiver for SENTRON circuit protection devices."
+                "digest": "f4184d08a02c"
+                "externalID": "{{ID}}"
+                "links":
+                  "self": "./inventory/siemens/siemens/poc1000/v0.0.0-20231217140234-f4184d08a02c.tm.json"
+                  "content": "./thing-models/siemens/siemens/poc1000/v0.0.0-20231217140234-f4184d08a02c.tm.json"
+                "timestamp": "20231217140234"
+                "tmID": "siemens/siemens/poc1000/v0.0.0-20231217140234-f4184d08a02c.tm.json"
+                "protocols":
                   - "modbus+tcp"
-                'version':
-                  'model': '0.0.0'
-              - 'description': ''
-                'digest': 'e1594d08a01b'
-                'externalID': '{{ID}}'
-                'links':
-                  'self': './inventory/siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json'
-                  'content': './thing-models/siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json'
-                'timestamp': '20231201133246'
-                'tmID': 'siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json'
-                'protocols':
+                "version":
+                  "model": "0.0.0"
+              - "description": ""
+                "digest": "e1594d08a01b"
+                "externalID": "{{ID}}"
+                "links":
+                  "self": "./inventory/siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json"
+                  "content": "./thing-models/siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json"
+                "timestamp": "20231201133246"
+                "tmID": "siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json"
+                "protocols":
                   - "modbus+tcp"
-                'version':
-                  'model': '0.0.0'
+                "version":
+                  "model": "0.0.0"
             attachments:
-              - name: 'README.md'
-                mediaType: 'text/markdown'
+              - name: "README.md"
+                mediaType: "text/markdown"
                 links:
-                  content: './thing-models/.tmName/siemens/siemens/poc1000/.attachments/README.md'
-              - name: 'User Manual.pdf'
-                mediaType: 'application/pdf'
+                  content: "./thing-models/.tmName/siemens/siemens/poc1000/.attachments/README.md"
+              - name: "User Manual.pdf"
+                mediaType: "application/pdf"
                 links:
-                  content: './thing-models/.tmName/siemens/siemens/poc1000/.attachments/User%20Manual.pdf'
+                  content: "./thing-models/.tmName/siemens/siemens/poc1000/.attachments/User%20Manual.pdf"
     InventoryEntryVersionResponseExample:
       value:
-        'data':
-          'description': 'The Powercenter 1000 is a data transceiver for SENTRON circuit protection devices.'
-          'digest': '2cd14601ef09'
-          'externalID': '{{ID}}'
-          'links':
-            'self': './inventory/siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json'
-            'content': './thing-models/siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json'
-          'timestamp': '20240108112117'
-          'tmID': 'siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json'
-          'protocols':
+        "data":
+          "description": "The Powercenter 1000 is a data transceiver for SENTRON circuit protection devices."
+          "digest": "2cd14601ef09"
+          "externalID": "{{ID}}"
+          "links":
+            "self": "./inventory/siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json"
+            "content": "./thing-models/siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json"
+          "timestamp": "20240108112117"
+          "tmID": "siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json"
+          "protocols":
             - "https"
             - "modbus+tcp"
-          'version':
-            'model': '1.0.0'
+          "version":
+            "model": "1.0.0"
     InventoryEntryVersionsResponseExample:
       value:
-        'data':
-          - 'description': 'The Powercenter 1000 is a data transceiver for SENTRON circuit protection devices.'
-            'digest': '2cd14601ef09'
-            'externalID': '{{ID}}'
-            'links':
-              'self': './inventory/siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json'
-              'content': './thing-models/siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json'
-            'timestamp': '20240108112117'
-            'tmID': 'siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json'
-            'protocols':
+        "data":
+          - "description": "The Powercenter 1000 is a data transceiver for SENTRON circuit protection devices."
+            "digest": "2cd14601ef09"
+            "externalID": "{{ID}}"
+            "links":
+              "self": "./inventory/siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json"
+              "content": "./thing-models/siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json"
+            "timestamp": "20240108112117"
+            "tmID": "siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json"
+            "protocols":
               - "https"
               - "modbus+tcp"
-            'version':
-              'model': '1.0.0'
+            "version":
+              "model": "1.0.0"
     InventoryResponseExample:
       value:
         meta:
           page:
             elements: 2
-          lastUpdated: '2024-12-11T13:07:22+01:00'
+          lastUpdated: "2024-12-11T13:07:22+01:00"
         data:
-          - 'links':
-              'self': './inventory/.tmName/siemens/siemens/poc1000'
-            'tmName': 'siemens/siemens/poc1000'
-            'schema:author':
-              'schema:name': 'siemens'
-            'schema:manufacturer':
-              'schema:name': 'siemens'
-            'schema:mpn': 'POC1000'
-            'versions':
-              - 'description': 'The Powercenter 1000 is a data transceiver for SENTRON circuit protection devices.'
-                'digest': '2cd14601ef09'
-                'externalID': '{{ID}}'
-                'links':
-                  'self': './inventory/siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json'
-                  'content': './thing-models/siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json'
-                'timestamp': '20240108112117'
-                'tmID': 'siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json'
-                'protocols':
+          - "links":
+              "self": "./inventory/.tmName/siemens/siemens/poc1000"
+            "tmName": "siemens/siemens/poc1000"
+            "schema:author":
+              "schema:name": "siemens"
+            "schema:manufacturer":
+              "schema:name": "siemens"
+            "schema:mpn": "POC1000"
+            "versions":
+              - "description": "The Powercenter 1000 is a data transceiver for SENTRON circuit protection devices."
+                "digest": "2cd14601ef09"
+                "externalID": "{{ID}}"
+                "links":
+                  "self": "./inventory/siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json"
+                  "content": "./thing-models/siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json"
+                "timestamp": "20240108112117"
+                "tmID": "siemens/siemens/poc1000/v1.0.0-20240108112117-2cd14601ef09.tm.json"
+                "protocols":
                   - "modbus+tcp"
-                'version':
-                  'model': '1.0.0'
-              - 'description': 'The Powercenter 1000 is a data transceiver for SENTRON circuit protection devices.'
-                'digest': 'f4184d08a02c'
-                'externalID': '{{ID}}'
-                'links':
-                  'self': './inventory/siemens/siemens/poc1000/v0.0.0-20231217140234-f4184d08a02c.tm.json'
-                  'content': './thing-models/siemens/siemens/poc1000/v0.0.0-20231217140234-f4184d08a02c.tm.json'
-                'timestamp': '20231217140234'
-                'tmID': 'siemens/siemens/poc1000/v0.0.0-20231217140234-f4184d08a02c.tm.json'
-                'protocols':
+                "version":
+                  "model": "1.0.0"
+              - "description": "The Powercenter 1000 is a data transceiver for SENTRON circuit protection devices."
+                "digest": "f4184d08a02c"
+                "externalID": "{{ID}}"
+                "links":
+                  "self": "./inventory/siemens/siemens/poc1000/v0.0.0-20231217140234-f4184d08a02c.tm.json"
+                  "content": "./thing-models/siemens/siemens/poc1000/v0.0.0-20231217140234-f4184d08a02c.tm.json"
+                "timestamp": "20231217140234"
+                "tmID": "siemens/siemens/poc1000/v0.0.0-20231217140234-f4184d08a02c.tm.json"
+                "protocols":
                   - "modbus+tcp"
-                'version':
-                  'model': '0.0.0'
-              - 'description': ''
-                'digest': 'e1594d08a01b'
-                'externalID': '{{ID}}'
-                'links':
-                  'self': './inventory/siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json'
-                  'content': './thing-models/siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json'
-                'timestamp': '20231201133246'
-                'tmID': 'siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json'
-                'protocols':
+                "version":
+                  "model": "0.0.0"
+              - "description": ""
+                "digest": "e1594d08a01b"
+                "externalID": "{{ID}}"
+                "links":
+                  "self": "./inventory/siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json"
+                  "content": "./thing-models/siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json"
+                "timestamp": "20231201133246"
+                "tmID": "siemens/siemens/poc1000/v0.0.0-20231201133246-e1594d08a01b.tm.json"
+                "protocols":
                   - "modbus+tcp"
-                'version':
-                  'model': '0.0.0'
-          - 'links':
-              'self': './inventory/.tmName/MyCompany/BarTech/BazLamp'
-            'tmName': 'MyCompany/BarTech/BazLamp'
-            'schema:author':
-              'schema:name': 'MyCompany'
-            'schema:manufacturer':
-              'schema:name': 'BarTech'
-            'schema:mpn': 'BazLamp'
-            'versions':
-               - 'description': 'The BarTech BazLamp is a modern smart floor lamp.'
-                 'digest': '1fc13316b7d8'
-                 'externalID': 'e7f19370-84a3-11ee-b962-0242ac120002'
-                 'links':
-                   'self': './inventory/MyCompany/BarTech/BazLamp/v0.0.1-20240206122430-1fc13316b7d8.tm.json'
-                   'content': './thing-models/MyCompany/BarTech/BazLamp/v0.0.1-20240206122430-1fc13316b7d8.tm.json'
-                 'timestamp': '20240206122430'
-                 'tmID': 'MyCompany/BarTech/BazLamp/v0.0.1-20240206122430-1fc13316b7d8.tm.json'
-                 'version':
-                  'model': '0.0.1'
+                "version":
+                  "model": "0.0.0"
+          - "links":
+              "self": "./inventory/.tmName/MyCompany/BarTech/BazLamp"
+            "tmName": "MyCompany/BarTech/BazLamp"
+            "schema:author":
+              "schema:name": "MyCompany"
+            "schema:manufacturer":
+              "schema:name": "BarTech"
+            "schema:mpn": "BazLamp"
+            "versions":
+              - "description": "The BarTech BazLamp is a modern smart floor lamp."
+                "digest": "1fc13316b7d8"
+                "externalID": "e7f19370-84a3-11ee-b962-0242ac120002"
+                "links":
+                  "self": "./inventory/MyCompany/BarTech/BazLamp/v0.0.1-20240206122430-1fc13316b7d8.tm.json"
+                  "content": "./thing-models/MyCompany/BarTech/BazLamp/v0.0.1-20240206122430-1fc13316b7d8.tm.json"
+                "timestamp": "20240206122430"
+                "tmID": "MyCompany/BarTech/BazLamp/v0.0.1-20240206122430-1fc13316b7d8.tm.json"
+                "version":
+                  "model": "0.0.1"
     AuthorsResponseExample:
       value:
         data:
-          - 'MyCompany'
-          - 'siemens'
+          - "MyCompany"
+          - "siemens"
     ManufacturersResponseExample:
       value:
         data:
-          - 'BarTech'
-          - 'siemens'
+          - "BarTech"
+          - "siemens"
     MpnsResponseExample:
       value:
         data:
-          - 'BazLamp'
-          - 'POC1000'
+          - "BazLamp"
+          - "POC1000"
     ProtocolsResponseExample:
       value:
         data:
-          - 'modbus+tcp'
+          - "modbus+tcp"
     ReposResponseExample:
       value:
         data:
-          - name: 'global'
-            description: 'Global TM catalog (read-only)'
-          - name: 'private'
-            description: 'Our private TMs'
+          - name: "global"
+            description: "Global TM catalog (read-only)"
+          - name: "private"
+            description: "Our private TMs"
     ImportTMPayloadExample:
       value:
-        '@context':
-           -  'https://www.w3.org/2022/wot/td/v1.1'
-           - schema:
-               'https://schema.org/'
-        '@type': 'tm:ThingModel'
-        'id': 'e7f19370-84a3-11ee-b962-0242ac120002'
-        'title': 'BazLamp Smart'
-        'description': 'The BarTech BazLamp is a modern smart floor lamp.'
-        'schema:author':
-          'schema:name': 'MyCompany'
-        'schema:manufacturer':
-          'schema:name': 'BarTech'
-        'schema:mpn': 'BazLamp'
-        'version':
-          'model': 'v0.0.1'
-        'properties':
-          'status':
-            'description': 'current status of the lamp (on|off)'
-            'type': 'string'
-            'readOnly': true
-        'actions':
-          'toggle':
-            'description': 'Turn the lamp on or off'
-        'events':
-          'overheating':
-            'description': 'Lamp reaches a critical temperature (overheating)'
-            'data':
-              'type': 'string'
+        "@context":
+          - "https://www.w3.org/2022/wot/td/v1.1"
+          - schema: "https://schema.org/"
+        "@type": "tm:ThingModel"
+        "id": "e7f19370-84a3-11ee-b962-0242ac120002"
+        "title": "BazLamp Smart"
+        "description": "The BarTech BazLamp is a modern smart floor lamp."
+        "schema:author":
+          "schema:name": "MyCompany"
+        "schema:manufacturer":
+          "schema:name": "BarTech"
+        "schema:mpn": "BazLamp"
+        "version":
+          "model": "v0.0.1"
+        "properties":
+          "status":
+            "description": "current status of the lamp (on|off)"
+            "type": "string"
+            "readOnly": true
+        "actions":
+          "toggle":
+            "description": "Turn the lamp on or off"
+        "events":
+          "overheating":
+            "description": "Lamp reaches a critical temperature (overheating)"
+            "data":
+              "type": "string"
     InfoResponseExample:
       value:
-        'name': 'tmc'
-        'version':
-          'specification': '0.1.5'
-          'implementation': '0.1.0'
-        'details': []
+        "name": "tmc"
+        "version":
+          "specification": "0.1.5"
+          "implementation": "0.1.0"
+        "details": []
   securitySchemes:
     BearerAuth:
       type: http
