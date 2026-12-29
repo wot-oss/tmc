@@ -1,6 +1,6 @@
 # Thing Model Catalog CLI
 
-[![Go Report Card](https://goreportcard.com/badge/github.com/wot-oss/tmc)](https://goreportcard.com/report/github.com/wot-oss/tmc) [![GitHub release (latest SemVer)](https://img.shields.io/github/v/release/wot-oss/tmc)](https://github.com/wot-oss/tmc/releases) [![PkgGoDev](https://img.shields.io/badge/go.dev-docs-007d9c?logo=go&logoColor=white)](https://pkg.go.dev/github.com/wot-oss/tmc)
+[![golangci-lint](https://github.com/wot-oss/tmc/actions/workflows/go.yml/badge.svg)](https://github.com/wot-oss/tmc/actions/workflows/go.yml) [![GitHub release (latest SemVer)](https://img.shields.io/github/v/release/wot-oss/tmc)](https://github.com/wot-oss/tmc/releases) [![PkgGoDev](https://img.shields.io/badge/go.dev-docs-007d9c?logo=go&logoColor=white)](https://pkg.go.dev/github.com/wot-oss/tmc)
 [![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fwot-oss%2Ftmc.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2Fwot-oss%2Ftmc?ref=badge_shield)
 
 ## ![Thing Model Catalog Logo](https://raw.githubusercontent.com/wot-oss/tmc/main/docs/media/tm-catalog-logo.svg)
@@ -130,6 +130,18 @@ tmc fetch omnicorp/omnicorp/lightall-mk2 -o .
 Almost all of the TMC functionality is available over a REST API.
 You can find ths OpenAPI definition at [api/tm-catalog.openapi.yaml](api/tm-catalog.openapi.yaml).
 Please read [our documentation](https://wot-oss.github.io/tmc/workflows#expose-a-catalog-for-http-clients) to learn more.
+
+## Contributing
+
+### Linting
+
+We use [golangci-lint](https://golangci-lint.run/) to lint the codebase. Run it locally before pushing to catch issues early:
+
+Install it following the [official instructions](https://golangci-lint.run/docs/welcome/install/local/), then run:
+
+```bash
+golangci-lint run
+```
 
 ## License
 
