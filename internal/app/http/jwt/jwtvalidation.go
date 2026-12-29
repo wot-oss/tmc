@@ -172,7 +172,7 @@ func extractNamespaceFromScope(scope string) (string, bool) {
 }
 
 func isNamespaceFilteredListing(resource string) bool {
-	return resource == "inventory" || resource == "authors" || resource == "manufacturers" || resource == "mpns"
+	return resource == "inventory" || resource == "family" || resource == "authors" || resource == "manufacturers" || resource == "mpns"
 }
 
 // isAttachmentResource reports whether resource is a top-level path whose first path
@@ -258,13 +258,13 @@ func getAuthStatus(r *http.Request, scopes []string) (bool, error) {
 					if strings.HasSuffix(scope, ".write") {
 						tmbody, err := io.ReadAll(r.Body)
 						if err != nil {
-							panic(err)
+							return false, fmt.Errorf("failed to read request body: %v", err)
 						}
 						r.Body = io.NopCloser(bytes.NewReader(tmbody))
 						var tm model.ThingModel
 						err = json.Unmarshal(tmbody, &tm)
 						if err != nil {
-							panic(err)
+							return false, fmt.Errorf("invalid request body: %v", err)
 						}
 						fmt.Println(utils.SanitizeName(tm.Author.Name))
 						if strings.EqualFold(utils.SanitizeName(tm.Author.Name), utils.SanitizeName(namespaceFromScope)) || namespaceFromScope == "*" {
