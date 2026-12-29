@@ -144,7 +144,7 @@ func Test_Authorization_GetPostTMsWithToken(t *testing.T) {
 	keyA, _ := rsa.GenerateKey(rand.Reader, 1024)
 	futureDate := time.Now().Add(24 * time.Hour).Unix()
 	pastDate := time.Now().Add(-24 * time.Hour).Unix()
-	jwtServiceID := "some-service-id"
+	jwtServiceID = "some-service-id"
 	scopeAdmin := []string{"tmc.admin"}
 	scopeOnlyBCorpNSRead := []string{"tmc.ns.b-corp.read"}
 	scopeOnlyBCorpNSWrite := []string{"tmc.ns.omnicorp-TM-department.write"}
@@ -335,7 +335,7 @@ func Test_Authorization_Scopes(t *testing.T) {
 	keyA, _ := rsa.GenerateKey(rand.Reader, 1024)
 	futureDate := time.Now().Add(24 * time.Hour).Unix()
 	pastDate := time.Now().Add(-24 * time.Hour).Unix()
-	jwtServiceID := "some-service-id"
+	jwtServiceID = "some-service-id"
 
 	// Define scope strings
 	scopeReadACorp := []string{"tmc.ns.a-corp.read"}

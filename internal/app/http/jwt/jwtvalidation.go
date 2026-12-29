@@ -172,7 +172,7 @@ func extractNamespaceFromScope(scope string) (string, bool) {
 }
 
 func isNamespaceFilteredListing(resource string) bool {
-	return resource == "inventory" || resource == "authors" || resource == "manufacturers" || resource == "mpns"
+	return resource == "inventory" || resource == "family" || resource == "authors" || resource == "manufacturers" || resource == "mpns"
 }
 
 // isAttachmentResource reports whether resource is a top-level path whose first path
