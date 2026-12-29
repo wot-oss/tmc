@@ -10,16 +10,16 @@ import (
 
 var indexCmd = &cobra.Command{
 	Use:   "index",
-	Short: "Refresh the repository's internal index, if it has one",
-	Long: `Refresh the repository's internal index, if it has one.
-Specifying the repository with --directory or --repo is optional if there's exactly one repository configured.`,
+	Short: "Refresh repository indexes",
+	Long: `Refresh the internal indexes of all enabled repositories, or of the repository selected by --directory or --repo.
+HTTP repositories are skipped as they are read-only.`,
 	Run:  executeRefreshIndex,
 	Args: cobra.NoArgs,
 }
 
 func init() {
 	RootCmd.AddCommand(indexCmd)
-	AddRepoDisambiguatorFlags(indexCmd)
+	AddRepoConstraintFlags(indexCmd)
 }
 
 func executeRefreshIndex(cmd *cobra.Command, _ []string) {
