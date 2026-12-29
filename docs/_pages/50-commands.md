@@ -13,21 +13,20 @@ fit all the necessary information.
 
 > Usage:
 >
->   tmc repo add <name> [--type &lt;type>] ((&lt;location> [--description &lt;description>]) | --file &lt;config-file> |
+> tmc repo add <name> [--type &lt;type>] ((&lt;location> [--description &lt;description>]) | --file &lt;config-file> |
 > --json &lt;config-json>)
-> 
 
 All repos have a mandatory field `type` and an optional `description` field.  
 The `type` is assigned from `--type` flag.  
 Depending on the repo type, also the field `loc` (short for location) may be required and is then assigned from \<location> argument.  
-The exact meaning of `loc` field may differ and also other fields may be provided or may be mandatory.  
+The exact meaning of `loc` field may differ and also other fields may be provided or may be mandatory.
 
 When adding a repository, the entire config may be provided in JSON form, either by giving a file name in
 \<config-file> or the entire JSON as string in \<config-json>. See `repo show` for example.
 
 Some configuration parameters can be defined by environment variables. To refer to an environment variable, set the
 value of a parameter to the variable's name prefixed by a `\$`, e.g. `\$PROD_TOKEN`. This expansion of env variables is
-supported in the following fields of repository config: `enabled`, `loc`, `auth` (leaf fields, like `username`), 
+supported in the following fields of repository config: `enabled`, `loc`, `auth` (leaf fields, like `username`),
 `headers` (both header names and values).
 
 ### File Repositories
@@ -54,7 +53,7 @@ A complete config json may look like this:
 {
   "aws_bucket": "catalog",
   "aws_region": "eu-central-1",
-  "aws_access_key_id": "$AWS_AKI", 
+  "aws_access_key_id": "$AWS_AKI",
   "aws_secret_access_key": "$AWS_SAK",
   "description": "Repository stored on AWS",
   "type": "s3"
@@ -89,7 +88,7 @@ Basic usage of `attachment fetch` is straightforward, however the `--concat` fla
 ### `--concat`
 
 The `--concat` flag allows automating the production of documentation of changes between versions of TM. For example, you may put
-your general description of a device into a file "README.md" and attach it to the TM name. Then, for each version of 
+your general description of a device into a file "README.md" and attach it to the TM name. Then, for each version of
 TM you import into the catalog, you may put just the version-specific documentation or changelog in an attachment with the same
 name "README.md" and attach it to the corresponding TM id. Given this setup, if you then execute `tmc attachment fetch --concat <tm-name> README.md`
 you will get a file, which is a concatenation of the "README.md" attached to TM name and all "README.md" files attached to
@@ -121,7 +120,7 @@ This command allows users to:
 - deploy consistent TMC configurations across different environments
 - create portable snapshots of repository configurations
 - version TMC configurations using Docker image labels
-The output TAR file can be loaded into Docker using `docker load -i <output-tar>`
+  The output TAR file can be loaded into Docker using `docker load -i <output-tar>`
 
 [1]: ./workflows#publish-a-catalog-to-a-git-forge
 [2]: https://git-scm.com/docs/gitignore#_pattern_format

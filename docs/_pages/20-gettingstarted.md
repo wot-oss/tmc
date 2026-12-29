@@ -11,14 +11,15 @@ To integrate publicly available and your own private Thing Models into your prod
 ## Configure Autocompletion (Optional)
 
 1. Read the help of the `completion` command to find out which shells are supported
-    ```bash
-    tmc completion -h
-    ```
+
+   ```bash
+   tmc completion -h
+   ```
 
 2. Follow the instructions of the shell specific help text
-    ```bash
-    tmc completion <shell> -h
-    ```
+   ```bash
+   tmc completion <shell> -h
+   ```
 
 ## Browse the Example Catalog
 
@@ -94,7 +95,7 @@ tmc fetch omnicorp/omnicorp/lightall-mk2 -o .
 
 ## Host Your Own Catalog
 
-If you want to host a catalog for your organization or project you should create (see [Create a Repository][4]) and populate (see [Import Thing Models][5]) a repository 
+If you want to host a catalog for your organization or project you should create (see [Create a Repository][4]) and populate (see [Import Thing Models][5]) a repository
 and then host it using one of the two options:
 
 1. [A simple read-only catalog hosted by your favorite git forge][1]
@@ -108,7 +109,7 @@ The figure below also demonstrates different ways to use the TMC or TMs hosted b
 > ##### TIP
 >
 > We recommend you continue with the workflows page to learn about more advanced usage patterns of the TMC.
-{: .block-tip }
+> {: .block-tip }
 
 [1]: ./workflows#publish-a-catalog-to-a-git-forge
 [2]: ./workflows#expose-a-catalog-for-http-clients

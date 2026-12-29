@@ -39,7 +39,7 @@ situation warrants.
   stack, or if the message printed to stdout does not contain all error details. All errors returned via http will be
   logged automatically.
 - Log expected normal errors at DEBUG, e.g. user attempted to import a TM conflicting with existing one
-- Log unexpected errors at WARN (e.g. remote tmc repo returned 5**) or ERROR (e.g. index file could not be locked)
+- Log unexpected errors at WARN (e.g. remote tmc repo returned 5\*\*) or ERROR (e.g. index file could not be locked)
 - When logging errors, log any parameters that may have caused the error
 - Log auth events with authorization=true flag
 

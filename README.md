@@ -3,13 +3,13 @@
 [![Go Report Card](https://goreportcard.com/badge/github.com/wot-oss/tmc)](https://goreportcard.com/report/github.com/wot-oss/tmc) [![GitHub release (latest SemVer)](https://img.shields.io/github/v/release/wot-oss/tmc)](https://github.com/wot-oss/tmc/releases) [![PkgGoDev](https://img.shields.io/badge/go.dev-docs-007d9c?logo=go&logoColor=white)](https://pkg.go.dev/github.com/wot-oss/tmc)
 [![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fwot-oss%2Ftmc.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2Fwot-oss%2Ftmc?ref=badge_shield)
 
-![Thing Model Catalog Logo](https://raw.githubusercontent.com/wot-oss/tmc/main/docs/media/tm-catalog-logo.svg)
----
+## ![Thing Model Catalog Logo](https://raw.githubusercontent.com/wot-oss/tmc/main/docs/media/tm-catalog-logo.svg)
+
 Find, use and contribute device descriptions for industrial IoT devices!
 
 ⚠ This software is **experimental** and may not be fit for any purpose.
 
-The Thing Model Catalog Command Line Client, or ```tmc``` for short, is a tool for browsing, consuming, contributing and serving Thing Models specified by [WoT Thing Description][1] standard.
+The Thing Model Catalog Command Line Client, or `tmc` for short, is a tool for browsing, consuming, contributing and serving Thing Models specified by [WoT Thing Description][1] standard.
 
 Read our [Documentation][3] for more.
 
@@ -36,15 +36,16 @@ We recommend you to start with the Command Line Interface (CLI) so that you can 
 
 ### Configure Autocompletion (Optional)
 
-1. Read the help of the ```completion``` command to find out which shells are supported
-    ```bash
-    tmc completion -h
-    ```
+1. Read the help of the `completion` command to find out which shells are supported
+
+   ```bash
+   tmc completion -h
+   ```
 
 2. Follow the instructions of the shell-specific help text
-    ```bash
-    tmc completion <shell> -h
-    ```
+   ```bash
+   tmc completion <shell> -h
+   ```
 
 ### Browse the Example Catalog
 
@@ -70,7 +71,7 @@ The listed names are formatted as follows
 <author>/<manufacturer>/<model>[/<optional-path>]
 ```
 
-You can specify a part of that path after the ```list``` command to filter the list for only parts of the list tree (
+You can specify a part of that path after the `list` command to filter the list for only parts of the list tree (
 use tab to auto-complete path parts):
 
 ```
@@ -82,7 +83,7 @@ There are also other options to list a subset of available TMs from a catalog. S
 #### List Versions
 
 Every model entry in the list may contain multiple versions, reflecting the evolution of the Thing Model (bugfixes,
-additions, changes in the device itself ...). List the available versions with the ```versions``` command:
+additions, changes in the device itself ...). List the available versions with the `versions` command:
 
 ```bash
 tmc versions omnicorp/omnicorp/lightall
@@ -90,7 +91,7 @@ tmc versions omnicorp/omnicorp/lightall
 
 #### Fetch a Thing Model
 
-Like what you see? Fetch and store locally using the ```fetch``` command. It will print the Thing Model to stdout to
+Like what you see? Fetch and store locally using the `fetch` command. It will print the Thing Model to stdout to
 enable unix-like piping:
 
 ```bash
@@ -112,7 +113,7 @@ tmc fetch omnicorp/omnicorp/lightall:v2.0
 tmc fetch omnicorp/omnicorp/lightall:v2.0.1
 ```
 
-To store the Thing Model locally instead of printing to stdout, specify the ```-o``` flag and point it to a
+To store the Thing Model locally instead of printing to stdout, specify the `-o` flag and point it to a
 directory:
 
 ```bash

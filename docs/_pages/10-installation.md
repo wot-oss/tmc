@@ -19,6 +19,6 @@ go install github.com/wot-oss/tmc@v0.1.5
 > ##### TIP
 >
 > Replace the version with the latest release from [releases page][1]
-{: .block-tip }
+> {: .block-tip }
 
 [1]: https://github.com/wot-oss/tmc/releases

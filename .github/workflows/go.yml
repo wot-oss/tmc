@@ -10,13 +10,13 @@ env:
 
 on:
   push:
-    branches: [ "*" ]
+    branches: ["*"]
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
   create:
     tags:
-      - 'v*.*.*'
-      
+      - "v*.*.*"
+
 jobs:
   openapi-lint:
     runs-on: ubuntu-latest
@@ -40,25 +40,25 @@ jobs:
       code: ${{ steps.filter.outputs.code }}
       docs: ${{ steps.filter.outputs.docs }}
     steps:
-    - uses: actions/checkout@v7
-      with:
-        fetch-depth: 0
-    - uses: dorny/paths-filter@v4
-      id: filter
-      with:
-        filters: |
-          code:
-            - 'api/**'
-            - 'cmd/**'
-            - 'internal/**'
-            - 'resources/**'
-            - 'test/**'
-          docs:
-            - '.github/**'
-            - 'docs/**'          
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            code:
+              - 'api/**'
+              - 'cmd/**'
+              - 'internal/**'
+              - 'resources/**'
+              - 'test/**'
+            docs:
+              - '.github/**'
+              - 'docs/**'
 
   build:
-    needs: 
+    needs:
       - openapi-lint
       - changes
     runs-on: ${{ matrix.os }}
@@ -70,99 +70,99 @@ jobs:
 
     permissions:
       contents: write
-      
+
     steps:
-    - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
 
-    - name: Set up Go
-      if: ${{ startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' }}
-      uses: actions/setup-go@v7
-      with:
-        go-version: '1.26'
-        cache: false
-        cache-dependency-path: |
-          go.sum
-          ${{ runner.os }}-${{ github.run_id }}
-    
-    - name: Install Goimports
-      if: ${{ startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' }} 
-      run: go install golang.org/x/tools/cmd/goimports@latest
+      - name: Set up Go
+        if: ${{ startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' }}
+        uses: actions/setup-go@v7
+        with:
+          go-version: "1.26"
+          cache: false
+          cache-dependency-path: |
+            go.sum
+            ${{ runner.os }}-${{ github.run_id }}
 
-    - name: Check Golang imports order and formatting
-      if: ${{ startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' }}
-      run: goimports -l -w .
+      - name: Install Goimports
+        if: ${{ startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' }}
+        run: go install golang.org/x/tools/cmd/goimports@latest
 
-    - name: Test (Linux/macOS)
-      if: ${{ ( startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' ) && (runner.os == 'Linux' || runner.os == 'macOS') }}
-      run: CGO_ENABLED=0 go test -v ./...
+      - name: Check Golang imports order and formatting
+        if: ${{ startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' }}
+        run: goimports -l -w .
 
-    - name: Test (win)
-      if: ${{ ( startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' ) && runner.os == 'Windows' }}
-      run: go test -v ./...
+      - name: Test (Linux/macOS)
+        if: ${{ ( startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' ) && (runner.os == 'Linux' || runner.os == 'macOS') }}
+        run: CGO_ENABLED=0 go test -v ./...
 
-    - name: Compile (Linux/macOS)
-      if: ${{ ( startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' ) && (runner.os == 'Linux' || runner.os == 'macOS') }}
-      run: |
-        echo "FILE_NAME ${FILENAME_PREFIX}"
-        export FILENAME_PREFIX=${FILENAME_PREFIX}
-        export TMC_VERSION=$(git describe --tags --always)   
-        echo "TMC_VERSION ${TMC_VERSION}"       
-        bash ./build/compile.sh
+      - name: Test (win)
+        if: ${{ ( startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' ) && runner.os == 'Windows' }}
+        run: go test -v ./...
 
-    - name: Upload Linux binary for Arazzo tests
-      if: ${{ needs.changes.outputs.code == 'true' && runner.os == 'Linux' }}
-      uses: actions/upload-artifact@v4
-      with:
-        name: tmc-linux-binary
-        path: ${{ env.FILENAME_PREFIX }}-linux-amd64
-        if-no-files-found: error
+      - name: Compile (Linux/macOS)
+        if: ${{ ( startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' ) && (runner.os == 'Linux' || runner.os == 'macOS') }}
+        run: |
+          echo "FILE_NAME ${FILENAME_PREFIX}"
+          export FILENAME_PREFIX=${FILENAME_PREFIX}
+          export TMC_VERSION=$(git describe --tags --always)
+          echo "TMC_VERSION ${TMC_VERSION}"
+          bash ./build/compile.sh
 
-    - name: Compile (win)
-      if: ${{ ( startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' ) && runner.os == 'Windows' }}
-      shell: powershell
-      run: |
-        echo "FILE_NAME $env:FILENAME_PREFIX"
-        $env:FILENAME_PREFIX = "${{ env.FILENAME_PREFIX }}"
-        $env:TMC_VERSION = (git describe --tags --always)
-        echo "TMC_VERSION $env:TMC_VERSION"
-        bash ./build/compile.sh
+      - name: Upload Linux binary for Arazzo tests
+        if: ${{ needs.changes.outputs.code == 'true' && runner.os == 'Linux' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: tmc-linux-binary
+          path: ${{ env.FILENAME_PREFIX }}-linux-amd64
+          if-no-files-found: error
 
-    - name: List-Dependencies (Linux/macOS)
-      if: ${{ ( startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' ) && (runner.os == 'Linux' || runner.os == 'macOS') }}
-      run: |
-        export FILENAME_PREFIX=${FILENAME_PREFIX}
-        bash ./build/list-dependencies.sh
-    
-    - name: List-Dependencies (win)
-      if: ${{ ( startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' ) && runner.os == 'Windows' }}
-      shell: powershell
-      run: |
-        bash -c "export FILENAME_PREFIX='$env:FILENAME_PREFIX' && ./build/list-dependencies.sh"
+      - name: Compile (win)
+        if: ${{ ( startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' ) && runner.os == 'Windows' }}
+        shell: powershell
+        run: |
+          echo "FILE_NAME $env:FILENAME_PREFIX"
+          $env:FILENAME_PREFIX = "${{ env.FILENAME_PREFIX }}"
+          $env:TMC_VERSION = (git describe --tags --always)
+          echo "TMC_VERSION $env:TMC_VERSION"
+          bash ./build/compile.sh
 
-    - name: Release-Notes
-      if: ${{ startsWith(github.ref, 'refs/tags') && (runner.os == 'Linux') }} 
-      run: |
-        echo "Extracting release notes for version ${{github.ref}}"
-        export VERSION=${{github.ref_name}}
-        bash build/extract-release-notes.sh >> release-notes.md
+      - name: List-Dependencies (Linux/macOS)
+        if: ${{ ( startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' ) && (runner.os == 'Linux' || runner.os == 'macOS') }}
+        run: |
+          export FILENAME_PREFIX=${FILENAME_PREFIX}
+          bash ./build/list-dependencies.sh
 
-    - name: Release
-      if: ${{ startsWith(github.ref, 'refs/tags') && (runner.os == 'Linux') }}
-      uses: softprops/action-gh-release@v3
-      with:
-        body_path: release-notes.md
-        files: ${{ env.FILENAME_PREFIX }}*
-        token: ${{ secrets.GITHUB_TOKEN }}
-        
+      - name: List-Dependencies (win)
+        if: ${{ ( startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' ) && runner.os == 'Windows' }}
+        shell: powershell
+        run: |
+          bash -c "export FILENAME_PREFIX='$env:FILENAME_PREFIX' && ./build/list-dependencies.sh"
+
+      - name: Release-Notes
+        if: ${{ startsWith(github.ref, 'refs/tags') && (runner.os == 'Linux') }}
+        run: |
+          echo "Extracting release notes for version ${{github.ref}}"
+          export VERSION=${{github.ref_name}}
+          bash build/extract-release-notes.sh >> release-notes.md
+
+      - name: Release
+        if: ${{ startsWith(github.ref, 'refs/tags') && (runner.os == 'Linux') }}
+        uses: softprops/action-gh-release@v3
+        with:
+          body_path: release-notes.md
+          files: ${{ env.FILENAME_PREFIX }}*
+          token: ${{ secrets.GITHUB_TOKEN }}
+
   arazzo-tests:
-    needs: 
+    needs:
       - build
       - changes
     if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    
+
     steps:
       - uses: actions/checkout@v7
 
@@ -171,18 +171,18 @@ jobs:
         with:
           name: tmc-linux-binary
           path: ./bin
-      
+
       - name: Download Arazzo CLI
         run: |
           ARAZZO_VERSION="0.2.2"
           ARAZZO_URL="https://github.com/strefethen/arazzo-cli/releases/download/v${ARAZZO_VERSION}/arazzo-cli-v${ARAZZO_VERSION}-linux-x86_64"
           cd api
-          
+
           curl -fSL -o arazzo-cli "${ARAZZO_URL}" || { echo "Failed to download Arazzo CLI from ${ARAZZO_URL}"; exit 1; }
-          
+
           chmod +x arazzo-cli
           ./arazzo-cli --help
-      
+
       - name: Start TMC Service
         run: |
           TMC_BIN="./bin/${{ env.FILENAME_PREFIX }}-linux-amd64"
@@ -215,14 +215,14 @@ jobs:
             fi
             sleep 2
           done
-      
+
       - name: Run Arazzo Tests
         working-directory: ./api
         run: |
           set +e
-    
+
           chmod +x ./arazzo-cli
-    
+
           # Define the workflows to test
           workflows=(
             "authorAttachmentsLifecycle"
@@ -233,13 +233,13 @@ jobs:
             "exportingWorkflow"
             "findingTMsWorkflow"
           )
-    
+
           failed_count=0
           passed_count=0
-    
+
           echo "Running Arazzo API tests..."
           echo "=================================================="
-    
+
           for workflow in "${workflows[@]}"; do
             echo ""
             echo "Testing: $workflow"
@@ -252,7 +252,7 @@ jobs:
               ((failed_count++))
             fi
           done
-    
+
           echo ""
           echo "=================================================="
           echo "Test Summary"
@@ -260,7 +260,7 @@ jobs:
           echo "Passed: $passed_count"
           echo "Failed: $failed_count"
           echo "Total:  $((passed_count + failed_count))"
-    
+
           # Generate summary report
           echo "{" > arazzo-test-report.json
           echo "  \"passed\": $passed_count," >> arazzo-test-report.json
@@ -268,9 +268,9 @@ jobs:
           echo "  \"total\": $((passed_count + failed_count))," >> arazzo-test-report.json
           echo "  \"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"" >> arazzo-test-report.json
           echo "}" >> arazzo-test-report.json
-    
+
           set -e  # Re-enable exit-on-error
-    
+
           if [ $failed_count -gt 0 ]; then
             exit 1
           fi
@@ -288,12 +288,12 @@ jobs:
           name: tmc-service-log
           path: ${{ runner.temp }}/tmc-service.log
           if-no-files-found: warn
-      
+
       - name: Stop TMC Service
         if: always()
         run: |
           kill "$TMC_PID" || true
-    
+
   docker:
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags'))
     needs: build
@@ -302,11 +302,11 @@ jobs:
     permissions:
       contents: read
       packages: write
-      
+
     env:
       REGISTRY: ghcr.io
       IMAGE_NAME: ${{ github.repository }}
-      
+
     steps:
       - uses: actions/checkout@v7
 
@@ -316,7 +316,7 @@ jobs:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-  
+
       - name: Extract metadata (tags, labels) for Docker
         id: meta
         uses: docker/metadata-action@v6
