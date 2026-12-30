@@ -48,7 +48,7 @@ func Serve(host, port string, opts ServeOptions, repo model.RepoSpec) error {
 
 	httpHandler, err := createHttpHandler(repo, opts)
 	if err != nil {
-		err = fmt.Errorf("Could not start tm catalog server on %s:%s, %v\n", host, port, err)
+		err = fmt.Errorf("could not start tm catalog server on %s:%s: %w", host, port, err)
 		Stderrf("%v", err.Error())
 		log.Error(err.Error())
 		return err
@@ -94,7 +94,7 @@ func Serve(host, port string, opts ServeOptions, repo model.RepoSpec) error {
 	// start server
 	err = s.ListenAndServe()
 	if err != nil {
-		err = fmt.Errorf("Could not start tm catalog server on %s:%s, %v\n", host, port, err)
+		err = fmt.Errorf("could not start tm catalog server on %s:%s: %w", host, port, err)
 		Stderrf("%v", err.Error())
 		log.Error(err.Error())
 		return err
@@ -142,7 +142,7 @@ func getMiddlewares(opts ServeOptions) []server.MiddlewareFunc {
 	var mws []server.MiddlewareFunc
 	mws = append(mws, http.WithLogAfterRequestProcessing)
 	mws = append(mws, http.WithRequestLogger)
-	if opts.JWTValidation == true {
+	if opts.JWTValidation {
 		mws = append(mws, jwt.GetMiddleware(opts.JWTValidationOpts))
 	}
 	return mws

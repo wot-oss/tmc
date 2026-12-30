@@ -14,6 +14,7 @@ import (
 
 	"github.com/gofrs/flock"
 	ignore "github.com/sabhiram/go-gitignore"
+
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/utils"
 )
@@ -672,7 +673,7 @@ func (f *FileRepo) updateIndex(ctx context.Context, updater indexUpdater) (index
 	newIndex.Sort()
 	newIndex.Meta.Created = time.Now()
 	f.idx = newIndex
-	duration := time.Now().Sub(start)
+	duration := time.Since(start)
 	// Ignore error as we are sure our struct does not contain channel,
 	// complex or function values that would throw an error.
 	newIndexJson, _ := json.MarshalIndent(newIndex, "", "  ")
@@ -680,41 +681,8 @@ func (f *FileRepo) updateIndex(ctx context.Context, updater indexUpdater) (index
 	if err != nil {
 		return nil, authors, manufacturers, mpns, protocols, err
 	}
-	for _, d := range newIndex.Data {
-		if !slices.Contains(authors, d.Author.Name) {
-			authors = append(authors, d.Author.Name)
-		}
-		if !slices.Contains(manufacturers, d.Manufacturer.Name) {
-			manufacturers = append(manufacturers, d.Manufacturer.Name)
-		}
-		if !slices.Contains(mpns, d.Mpn) {
-			mpns = append(mpns, d.Mpn)
-		}
-		for _, version := range d.Versions {
-			for _, protocol := range version.Protocols {
-				if !slices.Contains(protocols, protocol) {
-					protocols = append(protocols, protocol)
-				}
-			}
-		}
-	}
-	err = f.writeHelperTxtFile(names, TmNamesFile)
-	if err != nil {
-		return nil, authors, manufacturers, mpns, protocols, err
-	}
-	err = f.writeHelperTxtFile(authors, TmAuthorsFile)
-	if err != nil {
-		return nil, authors, manufacturers, mpns, protocols, err
-	}
-	err = f.writeHelperTxtFile(manufacturers, TmManufacturersFile)
-	if err != nil {
-		return nil, authors, manufacturers, mpns, protocols, err
-	}
-	err = f.writeHelperTxtFile(mpns, TmMpnsFile)
-	if err != nil {
-		return nil, authors, manufacturers, mpns, protocols, err
-	}
-	err = f.writeHelperTxtFile(protocols, TmProtocolsFile)
+	authors, manufacturers, mpns, protocols = collectIndexMetadata(newIndex.Data)
+	err = writeIndexHelperFiles(names, authors, manufacturers, mpns, protocols, f.writeHelperTxtFile)
 	if err != nil {
 		return nil, authors, manufacturers, mpns, protocols, err
 	}
@@ -1010,73 +978,80 @@ func (f *FileRepo) getThingMetadata(path string) (*thingMetadata, error) {
 func (f *FileRepo) ListCompletions(ctx context.Context, kind string, args []string, toComplete string) ([]string, error) {
 	switch kind {
 	case CompletionKindNames:
-		unlock, err := f.lockIndex(ctx)
-		defer unlock()
-		if err != nil {
-			return nil, err
-		}
-		ns := f.readNamesFile()
-		_, seg := longestPath(toComplete)
-		names := namesToCompletions(ns, toComplete, seg+1)
-		return names, nil
+		return f.listNameCompletions(ctx, toComplete)
 	case CompletionKindFetchNames:
-		if strings.Contains(toComplete, "..") {
-			err := fmt.Errorf("%w :no completions for name containing '..': %s", ErrInvalidCompletionParams, toComplete)
-			return nil, err
-		}
-
-		name, _, _ := strings.Cut(toComplete, ":")
-
-		dir := filepath.Join(f.root, name)
-		entries, err := os.ReadDir(dir)
-		if err != nil {
-			return nil, err
-		}
-		vm := make(map[string]struct{})
-		for _, e := range entries {
-			if !e.IsDir() && strings.HasSuffix(e.Name(), TMExt) {
-				ver, err := model.ParseTMVersion(strings.TrimSuffix(e.Name(), TMExt))
-				if err != nil {
-					utils.GetLogger(ctx, "FileRepo.ListCompletions").Debug(err.Error())
-					continue
-				}
-				vm[ver.BaseString()] = struct{}{}
-			}
-		}
-		var vs []string
-		for v := range vm {
-			vs = append(vs, fmt.Sprintf("%s:%s", name, v))
-		}
-		slices.Sort(vs)
-		return vs, nil
+		return f.listFetchNameCompletions(ctx, toComplete)
 	case CompletionKindNamesOrIds:
-		unlock, err := f.lockIndex(ctx)
-		defer unlock()
-		if err != nil {
-			return nil, err
-		}
-		names := f.readNamesFile()
-		lPath, seg := longestPath(toComplete)
-		comps := namesToCompletions(names, toComplete, seg+1)
-		if _, found := slices.BinarySearch(names, lPath); found { // current toComplete is a full TM name plus '/'
-			// append versions to comps
-			idx, err := f.readIndex()
-			if err != nil {
-				return nil, err
-			}
-			entry := idx.FindByName(lPath)
-			if entry != nil { // shouldn't ever be nil, if index is in sync with names file, but paranoia never sleeps
-				for _, v := range entry.Versions {
-					comps = append(comps, v.TMID)
-				}
-			}
-		}
-		return comps, nil
+		return f.listNameOrIDCompletions(ctx, toComplete)
 	case CompletionKindAttachments:
 		return getAttachmentCompletions(ctx, args, f)
 	default:
 		return nil, ErrInvalidCompletionParams
 	}
+}
+
+func (f *FileRepo) listNameCompletions(ctx context.Context, toComplete string) ([]string, error) {
+	unlock, err := f.lockIndex(ctx)
+	defer unlock()
+	if err != nil {
+		return nil, err
+	}
+	names := f.readNamesFile()
+	_, segment := longestPath(toComplete)
+	return namesToCompletions(names, toComplete, segment+1), nil
+}
+
+func (f *FileRepo) listFetchNameCompletions(ctx context.Context, toComplete string) ([]string, error) {
+	if strings.Contains(toComplete, "..") {
+		return nil, fmt.Errorf("%w :no completions for name containing '..': %s", ErrInvalidCompletionParams, toComplete)
+	}
+	name, _, _ := strings.Cut(toComplete, ":")
+	entries, err := os.ReadDir(filepath.Join(f.root, name))
+	if err != nil {
+		return nil, err
+	}
+	versions := make(map[string]struct{})
+	for _, entry := range entries {
+		if !entry.IsDir() && strings.HasSuffix(entry.Name(), TMExt) {
+			ver, err := model.ParseTMVersion(strings.TrimSuffix(entry.Name(), TMExt))
+			if err != nil {
+				utils.GetLogger(ctx, "FileRepo.ListCompletions").Debug(err.Error())
+				continue
+			}
+			versions[ver.BaseString()] = struct{}{}
+		}
+	}
+	var completions []string
+	for version := range versions {
+		completions = append(completions, fmt.Sprintf("%s:%s", name, version))
+	}
+	slices.Sort(completions)
+	return completions, nil
+}
+
+func (f *FileRepo) listNameOrIDCompletions(ctx context.Context, toComplete string) ([]string, error) {
+	unlock, err := f.lockIndex(ctx)
+	defer unlock()
+	if err != nil {
+		return nil, err
+	}
+	names := f.readNamesFile()
+	longestPath, segment := longestPath(toComplete)
+	completions := namesToCompletions(names, toComplete, segment+1)
+	if _, found := slices.BinarySearch(names, longestPath); !found {
+		return completions, nil
+	}
+	idx, err := f.readIndex()
+	if err != nil {
+		return nil, err
+	}
+	entry := idx.FindByName(longestPath)
+	if entry != nil {
+		for _, version := range entry.Versions {
+			completions = append(completions, version.TMID)
+		}
+	}
+	return completions, nil
 }
 
 func (f *FileRepo) verifyAllFilesAreIndexed(ctx context.Context, idx *model.Index, filter model.ResourceFilter) ([]model.CheckResult, error) {
@@ -1122,30 +1097,30 @@ func (f *FileRepo) verifyAllFilesAreIndexed(ctx context.Context, idx *model.Inde
 
 func (f *FileRepo) verifyFileIsIndexed(file string, idx *model.Index) model.CheckResult {
 	if isTmcConfigFile(file) {
-		return model.CheckResult{model.CheckOK, file, ""}
+		return model.CheckResult{Typ: model.CheckOK, ResourceName: file, Message: ""}
 	}
 	if isAtt, ref, attName := isAttachmentFile(file); isAtt {
 		container, _, err := idx.FindAttachmentContainer(ref)
 		if err != nil {
 			var nfErr *model.ErrNotFound
 			if errors.As(err, &nfErr) {
-				return model.CheckResult{model.CheckErr, file, "appears to be an attachment file to a TM name or TM ID which does not exist. Make sure you import it using TMC CLI"}
+				return model.CheckResult{Typ: model.CheckErr, ResourceName: file, Message: "appears to be an attachment file to a TM name or TM ID which does not exist. Make sure you import it using TMC CLI"}
 			}
 		}
 		_, found := container.FindAttachment(attName)
 		if !found {
-			return model.CheckResult{model.CheckErr, file, "appears to be an attachment file which is not known to the repository. Make sure you import it using TMC CLI"}
+			return model.CheckResult{Typ: model.CheckErr, ResourceName: file, Message: "appears to be an attachment file which is not known to the repository. Make sure you import it using TMC CLI"}
 		}
-		return model.CheckResult{model.CheckOK, file, ""}
+		return model.CheckResult{Typ: model.CheckOK, ResourceName: file, Message: ""}
 	}
 	if isTMFile(file) {
 		ver := idx.FindByTMID(file)
 		if ver == nil {
-			return model.CheckResult{model.CheckErr, file, "appears to be a TM file which is not known to the repository. Make sure you import it using TMC CLI"}
+			return model.CheckResult{Typ: model.CheckErr, ResourceName: file, Message: "appears to be a TM file which is not known to the repository. Make sure you import it using TMC CLI"}
 		}
-		return model.CheckResult{model.CheckOK, file, ""}
+		return model.CheckResult{Typ: model.CheckOK, ResourceName: file, Message: ""}
 	}
-	return model.CheckResult{model.CheckErr, file, "file unknown"}
+	return model.CheckResult{Typ: model.CheckErr, ResourceName: file, Message: "file unknown"}
 }
 
 func (f *FileRepo) prepareIgnoreFunc() (func(string) bool, error) {

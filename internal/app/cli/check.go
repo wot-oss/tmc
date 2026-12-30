@@ -122,10 +122,10 @@ func checkAttachments(ctx context.Context, repo repos.Repo, ref model.Attachment
 		dir, _ := model.RelAttachmentsDir(ref)
 		attResourceName := fmt.Sprintf("%s/%s", dir, attachment.Name)
 		if err != nil {
-			res := model.CheckResult{model.CheckErr, attResourceName, err.Error()}
+			res := model.CheckResult{Typ: model.CheckErr, ResourceName: attResourceName, Message: err.Error()}
 			results = append(results, res)
 		} else {
-			res := model.CheckResult{model.CheckOK, attResourceName, ""}
+			res := model.CheckResult{Typ: model.CheckOK, ResourceName: attResourceName, Message: ""}
 			results = append(results, res)
 		}
 	}
@@ -158,5 +158,5 @@ func checkThingModel(ctx context.Context, repo repos.Repo, tmid string) model.Ch
 		return model.CheckResult{Typ: model.CheckErr, ResourceName: tmid, Message: "file content does not match the digest in ID"}
 	}
 
-	return model.CheckResult{Typ: model.CheckOK, ResourceName: tmid, Message: fmt.Sprintf("")}
+	return model.CheckResult{Typ: model.CheckOK, ResourceName: tmid, Message: ""}
 }

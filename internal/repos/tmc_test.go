@@ -8,12 +8,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"reflect"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
+
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/utils"
 )
@@ -32,8 +32,7 @@ func TestNewTmcRepo(t *testing.T) {
 	})
 	t.Run("with env var", func(t *testing.T) {
 		root := "http://localhost:8000/"
-		os.Setenv("TMC_TEST_ENV_VAR_URL", root)
-		defer os.Unsetenv("TMC_TEST_ENV_VAR_URL")
+		t.Setenv("TMC_TEST_ENV_VAR_URL", root)
 		repo, err := NewTmcRepo(
 			map[string]any{
 				"type": "tmc",

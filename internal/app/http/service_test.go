@@ -8,11 +8,13 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/mock"
+
 	"github.com/wot-oss/tmc/internal/repos/mocks"
 	rMocks "github.com/wot-oss/tmc/internal/testutils/reposmocks"
 	"github.com/wot-oss/tmc/internal/utils"
 
 	"github.com/stretchr/testify/assert"
+
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/repos"
 )
@@ -372,7 +374,7 @@ func TestService_FetchThingModel(t *testing.T) {
 	t.Run("with invalid tmID", func(t *testing.T) {
 		invalidTmID := ""
 		// when: fetching ThingModel
-		res, err := underTest.FetchThingModel(nil, "", invalidTmID, false)
+		res, err := underTest.FetchThingModel(context.TODO(), "", invalidTmID, false)
 		// then: it returns nil result
 		assert.Nil(t, res)
 		// and then: error is ErrInvalidId
@@ -392,7 +394,8 @@ func TestService_FetchThingModel(t *testing.T) {
 	})
 
 	t.Run("with tmID found", func(t *testing.T) {
-		_, raw, err := utils.ReadRequiredFile("../../../test/data/import/omnilamp.json")
+		_, raw, readErr := utils.ReadRequiredFile("../../../test/data/import/omnilamp.json")
+		assert.NoError(t, readErr)
 		tmID := "b-corp/eagle/pm20/v1.0.0-20240107123001-234d1b462fff.tm.json"
 		r.On("Fetch", mock.Anything, tmID).Return(tmID, raw, nil).Once()
 		rMocks.MockReposAll(t, rMocks.CreateMockAllFunction(nil, r))
@@ -440,7 +443,8 @@ func TestService_FetchLatestThingModel(t *testing.T) {
 	})
 
 	t.Run("with fetch name found", func(t *testing.T) {
-		_, raw, err := utils.ReadRequiredFile("../../../test/data/import/omnilamp.json")
+		_, raw, readErr := utils.ReadRequiredFile("../../../test/data/import/omnilamp.json")
+		assert.NoError(t, readErr)
 		fn := "b-corp/eagle/pm20"
 		tmID := fn + "/v1.0.0-20240107123001-234d1b462fff.tm.json"
 

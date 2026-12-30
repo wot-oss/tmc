@@ -13,6 +13,8 @@ type VersionsCommand struct {
 func NewVersionsCommand() *VersionsCommand {
 	return &VersionsCommand{}
 }
+
+//nolint:staticcheck // Keep access errors adjacent to the primary error for existing callers.
 func (c *VersionsCommand) ListVersions(ctx context.Context, spec model.RepoSpec, name string) ([]model.FoundVersion, error, []*repos.RepoAccessError) {
 	u, err := repos.GetUnion(spec)
 	if err != nil {

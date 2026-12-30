@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/repos/mocks"
 	"github.com/wot-oss/tmc/internal/testutils"
@@ -34,7 +35,11 @@ func TestFetchExecutor_Fetch_To_Stdout(t *testing.T) {
 func TestFetchExecutor_Fetch_To_OutputFolder(t *testing.T) {
 	temp, err := os.MkdirTemp("", "fs")
 	assert.NoError(t, err)
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() {
+		if err := os.RemoveAll(temp); err != nil {
+			t.Errorf("remove temporary directory: %v", err)
+		}
+	})
 
 	const tmid = "author/manufacturer/mpn/folder/sub/v1.0.0-20220212123243-c49617d2e4fc.tm.json"
 	const aid = "author/manufacturer/mpn/folder/sub/v1.0.0-20231205123243-c49617d2e4fc.tm.json"
@@ -50,6 +55,9 @@ func TestFetchExecutor_Fetch_To_OutputFolder(t *testing.T) {
 	assert.NoError(t, err)
 	assert.FileExists(t, filepath.Join(temp, aid))
 	s, err := os.Stat(filepath.Join(temp, aid))
+	if !assert.NoError(t, err) {
+		return
+	}
 	modTimeOld := s.ModTime()
 
 	// when: fetching again the ID to same output folder
@@ -59,6 +67,9 @@ func TestFetchExecutor_Fetch_To_OutputFolder(t *testing.T) {
 	assert.NoError(t, err)
 	assert.FileExists(t, filepath.Join(temp, aid))
 	s, err = os.Stat(filepath.Join(temp, aid))
+	if !assert.NoError(t, err) {
+		return
+	}
 	modTimeNew := s.ModTime()
 	assert.Greater(t, modTimeNew, modTimeOld)
 

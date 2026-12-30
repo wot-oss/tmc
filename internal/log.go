@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/spf13/viper"
+
 	"github.com/wot-oss/tmc/internal/config"
 )
 

@@ -30,18 +30,15 @@ func ImportAttachment(ctx context.Context, spec model.RepoSpec, ref model.Attach
 
 func DeleteAttachment(ctx context.Context, spec model.RepoSpec, ref model.AttachmentContainerRef, attachmentName string) error {
 	repo, err := repos.Get(spec)
-
-	err = CheckAttachmentRefByType(ctx, repo, ref)
 	if err != nil {
 		return err
 	}
 
-	if err != nil {
+	if err := CheckAttachmentRefByType(ctx, repo, ref); err != nil {
 		return err
 	}
 
-	err = repo.DeleteAttachment(ctx, ref, attachmentName)
-	return err
+	return repo.DeleteAttachment(ctx, ref, attachmentName)
 }
 func AttachmentFetch(ctx context.Context, spec model.RepoSpec, ref model.AttachmentContainerRef, attachmentName string, concat bool) ([]byte, error) {
 	repo, err := repos.Get(spec)

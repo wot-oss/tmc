@@ -15,12 +15,14 @@ import (
 	"time"
 
 	"github.com/santhosh-tekuri/jsonschema/v5"
+
 	"github.com/wot-oss/tmc/internal/app/http/mocks"
 	"github.com/wot-oss/tmc/internal/commands"
 	"github.com/wot-oss/tmc/internal/testutils"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+
 	"github.com/wot-oss/tmc/internal/app/http/server"
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/repos"
@@ -52,7 +54,7 @@ func Test_getRelativeDepth(t *testing.T) {
 	}
 }
 
-var unknownErr = errors.New("an unknown error")
+var errUnknown = errors.New("an unknown error")
 
 func setupTestHttpHandler(hs HandlerService) http.Handler {
 
@@ -81,7 +83,7 @@ func Test_healthLive(t *testing.T) {
 	})
 
 	t.Run("with error", func(t *testing.T) {
-		hs.On("CheckHealthLive", mock.Anything).Return(unknownErr).Once()
+		hs.On("CheckHealthLive", mock.Anything).Return(errUnknown).Once()
 		// when: calling the route
 		rec := testutils.NewRequest(http.MethodGet, route).RunOnHandler(httpHandler)
 		// then: it returns 503 status and json error as body
@@ -105,7 +107,7 @@ func Test_healthReady(t *testing.T) {
 	})
 
 	t.Run("with error", func(t *testing.T) {
-		hs.On("CheckHealthReady", mock.Anything).Return(unknownErr).Once()
+		hs.On("CheckHealthReady", mock.Anything).Return(errUnknown).Once()
 		// when: calling the route
 		rec := testutils.NewRequest(http.MethodGet, route).RunOnHandler(httpHandler)
 		// then: it returns 503 status and json error as body
@@ -129,7 +131,7 @@ func Test_healthStartup(t *testing.T) {
 	})
 
 	t.Run("with error", func(t *testing.T) {
-		hs.On("CheckHealthStartup", mock.Anything).Return(unknownErr).Once()
+		hs.On("CheckHealthStartup", mock.Anything).Return(errUnknown).Once()
 		// when: calling the route
 		rec := testutils.NewRequest(http.MethodGet, route).RunOnHandler(httpHandler)
 		// then: it returns 503 status and json error as body
@@ -153,7 +155,7 @@ func Test_health(t *testing.T) {
 	})
 
 	t.Run("with error", func(t *testing.T) {
-		hs.On("CheckHealth", mock.Anything).Return(unknownErr).Once()
+		hs.On("CheckHealth", mock.Anything).Return(errUnknown).Once()
 		// when: calling the route
 		rec := testutils.NewRequest(http.MethodGet, route).RunOnHandler(httpHandler)
 		// then: it returns 503 status and json error as body
@@ -317,7 +319,7 @@ func Test_Inventory(t *testing.T) {
 
 	t.Run("with unknown error", func(t *testing.T) {
 		var sp *model.Filters
-		hs.On("ListInventory", mock.Anything, "", sp, -1, -1).Return(nil, unknownErr).Once()
+		hs.On("ListInventory", mock.Anything, "", sp, -1, -1).Return(nil, errUnknown).Once()
 		// when: calling the route
 		rec := testutils.NewRequest(http.MethodGet, route).RunOnHandler(httpHandler)
 		// then: it returns status 500 and json error as body
@@ -590,7 +592,7 @@ func Test_InventoryByName(t *testing.T) {
 	})
 
 	t.Run("with unknown error", func(t *testing.T) {
-		hs.On("FindInventoryEntries", mock.Anything, "", inventoryName).Return(nil, unknownErr).Once()
+		hs.On("FindInventoryEntries", mock.Anything, "", inventoryName).Return(nil, errUnknown).Once()
 		// when: calling the route
 		rec := testutils.NewRequest(http.MethodGet, route).RunOnHandler(httpHandler)
 		// then: it returns status 500 and json error as body
@@ -647,7 +649,7 @@ func Test_Authors(t *testing.T) {
 
 	t.Run("with unknown error", func(t *testing.T) {
 		var sp *model.Filters
-		hs.On("ListAuthors", mock.Anything, sp).Return(nil, unknownErr).Once()
+		hs.On("ListAuthors", mock.Anything, sp).Return(nil, errUnknown).Once()
 		// when: calling the route
 		rec := testutils.NewRequest(http.MethodGet, route).RunOnHandler(httpHandler)
 		// then: it returns status 500 and json error as body
@@ -708,7 +710,7 @@ func Test_Manufacturers(t *testing.T) {
 
 	t.Run("with unknown error", func(t *testing.T) {
 		var sp *model.Filters
-		hs.On("ListManufacturers", mock.Anything, sp).Return(nil, unknownErr).Once()
+		hs.On("ListManufacturers", mock.Anything, sp).Return(nil, errUnknown).Once()
 		// when: calling the route
 		rec := testutils.NewRequest(http.MethodGet, route).RunOnHandler(httpHandler)
 		// then: it returns status 500 and json error as body
@@ -770,7 +772,7 @@ func Test_Mpns(t *testing.T) {
 
 	t.Run("with unknown error", func(t *testing.T) {
 		var sp *model.Filters
-		hs.On("ListMpns", mock.Anything, sp).Return(nil, unknownErr).Once()
+		hs.On("ListMpns", mock.Anything, sp).Return(nil, errUnknown).Once()
 		// when: calling the route
 		rec := testutils.NewRequest(http.MethodGet, route).RunOnHandler(httpHandler)
 		// then: it returns status 500 and json error as body
@@ -872,9 +874,6 @@ func Test_GetInventoryByID(t *testing.T) {
 		var response server.InventoryEntryVersionsResponse
 		assertUnmarshalResponse(t, rec.Body.Bytes(), &response)
 		// and then: result contains all data
-		ctx := context.Background()
-		ctx = context.WithValue(ctx, ctxRelPathDepth, 4)
-		ctx = context.WithValue(ctx, ctxUrlRoot, "")
 		assertInventoryEntryVersion(t, ver, response.Data[0])
 	})
 
@@ -892,7 +891,7 @@ func Test_GetInventoryByID(t *testing.T) {
 
 	t.Run("with unknown error", func(t *testing.T) {
 		// given: unknown error calling GetTMMetadata
-		hs.On("GetTMMetadata", mock.Anything, "", tmID).Return(nil, unknownErr).Once()
+		hs.On("GetTMMetadata", mock.Anything, "", tmID).Return(nil, errUnknown).Once()
 		// when: calling the route
 		rec := testutils.NewRequest(http.MethodGet, route).RunOnHandler(httpHandler)
 		// then: it returns status 500 and json error as body
@@ -1180,8 +1179,8 @@ func Test_ImportThingModel(t *testing.T) {
 	t.Run("with unknown error", func(t *testing.T) {
 		// and given: some invalid ThingModel
 		invalidContent := []byte("some invalid ThingModel")
-		result, _ := repos.ImportResultFromError(unknownErr)
-		hs.On("ImportThingModel", mock.Anything, "", invalidContent, repos.ImportOptions{}).Return(result, unknownErr).Once()
+		result, _ := repos.ImportResultFromError(errUnknown)
+		hs.On("ImportThingModel", mock.Anything, "", invalidContent, repos.ImportOptions{}).Return(result, errUnknown).Once()
 		// when: calling the route
 
 		rec := testutils.NewRequest(http.MethodPost, route).
@@ -1272,7 +1271,7 @@ func Test_ImportAttachment(t *testing.T) {
 
 		t.Run("with unknown error", func(t *testing.T) {
 			// and given: some unknown error
-			hs.On("ImportAttachment", mock.Anything, "", model.NewTMIDAttachmentContainerRef(tmID), "README.md", attContent, MimeOctetStream, false).Return(unknownErr).Once()
+			hs.On("ImportAttachment", mock.Anything, "", model.NewTMIDAttachmentContainerRef(tmID), "README.md", attContent, MimeOctetStream, false).Return(errUnknown).Once()
 			// when: calling the route
 			rec := testutils.NewRequest(http.MethodPut, route).
 				WithHeader(HeaderContentType, MimeOctetStream).
@@ -1355,7 +1354,7 @@ func Test_ImportAttachment(t *testing.T) {
 
 		t.Run("with unknown error", func(t *testing.T) {
 			// and given: some unknown error
-			hs.On("ImportAttachment", mock.Anything, "", model.NewTMNameAttachmentContainerRef(tmName), "README.md", attContent, MimeOctetStream, false).Return(unknownErr).Once()
+			hs.On("ImportAttachment", mock.Anything, "", model.NewTMNameAttachmentContainerRef(tmName), "README.md", attContent, MimeOctetStream, false).Return(errUnknown).Once()
 			// when: calling the route
 			rec := testutils.NewRequest(http.MethodPut, route).
 				WithHeader(HeaderContentType, MimeOctetStream).
@@ -1514,7 +1513,7 @@ func Test_Completions(t *testing.T) {
 	})
 
 	t.Run("with unknown error", func(t *testing.T) {
-		hs.On("GetCompletions", mock.Anything, "names", mock.Anything, "").Return(nil, unknownErr).Once()
+		hs.On("GetCompletions", mock.Anything, "names", mock.Anything, "").Return(nil, errUnknown).Once()
 		// when: calling the route
 		rr := fmt.Sprintf("%s?kind=names&toComplete=", route)
 		rec := testutils.NewRequest(http.MethodGet, rr).RunOnHandler(httpHandler)
@@ -1554,11 +1553,6 @@ func assertResponse400(t *testing.T, rec *httptest.ResponseRecorder, route strin
 
 	assert.Equal(t, MimeProblemJSON, rec.Header().Get(HeaderContentType))
 	assert.Equal(t, NoSniff, rec.Header().Get(HeaderXContentTypeOptions))
-}
-
-func assertResponse401(t *testing.T, rec *httptest.ResponseRecorder) {
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
-	assert.Equal(t, MimeProblemJSON, rec.Header().Get(HeaderContentType))
 }
 
 func assertResponse409TMIDConflict(t *testing.T, rec *httptest.ResponseRecorder, route string, idErr *repos.ErrTMIDConflict) {
@@ -1831,11 +1825,6 @@ var (
 			TotalCount:  150,
 		}
 	}()
-	listResult0Items = model.SearchResult{
-		LastUpdated: time.Date(2023, time.January, 1, 10, 0, 0, 0, time.UTC),
-		Entries:     []model.FoundEntry{},
-		TotalCount:  0,
-	}
 )
 
 func createPaginatedSearchResult(fullResult model.SearchResult, offset, limit int) *model.SearchResult {

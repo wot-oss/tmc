@@ -2,13 +2,13 @@ package cmd
 
 import (
 	"errors"
-	"fmt"
 	"log/slog"
 	"os"
 	"slices"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
+
 	"github.com/wot-oss/tmc/cmd/completion"
 	"github.com/wot-oss/tmc/internal"
 	"github.com/wot-oss/tmc/internal/app/cli"
@@ -109,7 +109,7 @@ func AddRepoDisambiguatorFlags(cmd *cobra.Command) {
 }
 
 func AddOutputFormatFlag(cmd *cobra.Command) {
-	cmd.Flags().String("format", "plain", fmt.Sprintf("output format. One of: [plain, json]"))
+	cmd.Flags().String("format", "plain", "output format. One of: [plain, json]")
 	_ = cmd.RegisterFlagCompletionFunc("format", completion.CompleteOutputFomats)
 }
 

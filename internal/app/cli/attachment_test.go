@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/repos/mocks"
 	"github.com/wot-oss/tmc/internal/testutils"
@@ -25,7 +26,7 @@ func TestAttachmentList(t *testing.T) {
 			model.SearchResult{
 				Entries: []model.FoundEntry{
 					{
-						AttachmentContainer: model.AttachmentContainer{[]model.Attachment{
+						AttachmentContainer: model.AttachmentContainer{Attachments: []model.Attachment{
 							{Name: "README.md", MediaType: "text/markdown"},
 							{Name: "User Guide.pdf", MediaType: "application/pdf"},
 						}},
@@ -43,7 +44,7 @@ func TestAttachmentList(t *testing.T) {
 		tmId := "author/manufacturer/mpn/v0.0.0-20240521143452-d662e089b3eb.tm.json"
 		r.On("GetTMMetadata", ctx, tmId).Return([]model.FoundVersion{{
 			IndexVersion: &model.IndexVersion{
-				AttachmentContainer: model.AttachmentContainer{[]model.Attachment{
+				AttachmentContainer: model.AttachmentContainer{Attachments: []model.Attachment{
 					{Name: "README.md", MediaType: "text/markdown"},
 					{Name: "User Guide.pdf", MediaType: "application/pdf"},
 				}},
@@ -63,7 +64,7 @@ func TestAttachmentList(t *testing.T) {
 			model.SearchResult{
 				Entries: []model.FoundEntry{
 					{
-						AttachmentContainer: model.AttachmentContainer{[]model.Attachment{
+						AttachmentContainer: model.AttachmentContainer{Attachments: []model.Attachment{
 							{Name: "README.md", MediaType: "text/markdown"},
 							{Name: "User Guide.pdf", MediaType: "application/pdf"},
 						}},

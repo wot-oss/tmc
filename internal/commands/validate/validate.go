@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/santhosh-tekuri/jsonschema/v5"
+
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/utils"
 )
@@ -82,10 +83,10 @@ func ValidateAsModbus(raw []byte, parsed any) (bool, error) {
 }
 func shouldTryOldModbus(raw []byte) bool {
 	// modv is the main prefix, modbus prefix and the respective schema are kept for backwards compatibility
-	return bytes.Index(raw, []byte("\"modbus:")) != -1
+	return bytes.Contains(raw, []byte("\"modbus:"))
 }
 func shouldTryModbus(raw []byte) bool {
-	return bytes.Index(raw, []byte("\"modv:")) != -1
+	return bytes.Contains(raw, []byte("\"modv:"))
 }
 
 func ValidateAsTmcImportable(raw []byte, parsed any) (*model.ThingModel, error) {

@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
+
 	"github.com/wot-oss/tmc/cmd"
 	"github.com/wot-oss/tmc/cmd/completion"
 	"github.com/wot-oss/tmc/internal/app/cli"
@@ -61,7 +62,9 @@ func init() {
 	attachmentFetchCmd.Flags().BoolP("concat", "c", false, "Fetch a concatenation of the attachment to a TM name and homonymous attachments to all versions of the same")
 	attachmentFetchCmd.Flags().StringP("output", "o", "", "Write the fetched attachment to output folder instead of stdout")
 	attachmentFetchCmd.Flags().StringP("type", "t", "", "Type of attachment container: id, name, author, manufacturer")
-	attachmentFetchCmd.MarkFlagRequired("type")
+	if err := attachmentFetchCmd.MarkFlagRequired("type"); err != nil {
+		panic(err)
+	}
 	_ = attachmentFetchCmd.MarkFlagDirname("output")
 
 }

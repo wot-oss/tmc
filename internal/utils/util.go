@@ -181,14 +181,17 @@ func ReadFileLines(path string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer file.Close()
-
 	var lines []string
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
 		lines = append(lines, scanner.Text())
 	}
-	return lines, scanner.Err()
+	scanErr := scanner.Err()
+	closeErr := file.Close()
+	if err := errors.Join(scanErr, closeErr); err != nil {
+		return nil, err
+	}
+	return lines, nil
 }
 
 // WriteFileLines writes the lines to the given file.
@@ -298,8 +301,10 @@ func DetectMediaType(userGivenType string, filename string, getReader ReadCloser
 
 	reader, err := getReader()
 	if err == nil {
-		defer reader.Close()
 		truncatedContent, err := io.ReadAll(io.LimitReader(reader, 512))
+		if closeErr := reader.Close(); closeErr != nil {
+			slog.Default().Warn("failed to close media type reader", "filename", filename, "error", closeErr)
+		}
 		if err == nil {
 			ct := http.DetectContentType(truncatedContent)
 			if ct != mediaOctetStream {
@@ -315,7 +320,9 @@ func DetectMediaType(userGivenType string, filename string, getReader ReadCloser
 	return mediaOctetStream
 }
 
-const CtxKeyLogger = "logger"
+type contextKey string
+
+const CtxKeyLogger contextKey = "logger"
 
 // GetLogger returns the logger that is valid in the context
 // If component is not empty, the logger is extended with the field "where" having that value.

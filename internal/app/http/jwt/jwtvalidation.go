@@ -101,15 +101,15 @@ var extractAuthScopes = func(r *http.Request) any {
 	return r.Context().Value(server.BearerAuthScopes)
 }
 
-var TokenNotFoundError = errors.New("'Authorization' header does not contain a bearer token")
+var ErrTokenNotFound = errors.New("'Authorization' header does not contain a bearer token")
 
 var extractBearerToken = func(r *http.Request) (string, error) {
 	// get header and extract token string
 	header := r.Header.Get("Authorization")
 	parts := strings.Split(header, " ")
 
-	if !(len(parts) == 2 && parts[0] == "Bearer") {
-		return "", TokenNotFoundError
+	if len(parts) != 2 || parts[0] != "Bearer" {
+		return "", ErrTokenNotFound
 	}
 
 	token := parts[1]
@@ -201,7 +201,6 @@ func isCollectionPath(pathParts []string) bool {
 
 func getAuthStatus(r *http.Request, scopes []string) (bool, error) {
 	pathParts := strings.Split(r.URL.Path[1:], "/")
-	namespaceFromPath := ""
 	if pathParts[0] == ".completions" {
 		return true, nil
 	}
@@ -209,88 +208,126 @@ func getAuthStatus(r *http.Request, scopes []string) (bool, error) {
 		scopes = append(scopes, scopesFromWhitelist...)
 	}
 
-	if len(pathParts) > 1 {
-		if pathParts[1] == ".latest" || pathParts[1] == ".tmName" {
-			if len(pathParts) > 2 {
-				namespaceFromPath = pathParts[2]
-			}
-		} else {
-			namespaceFromPath = pathParts[1]
-		}
-	}
+	namespaceFromPath := namespaceFromRequestPath(pathParts)
 
 	if isNamespaceFilteredListing(pathParts[0]) && isCollectionPath(pathParts) && r.Method == "GET" {
-		var allowedNamespaces []string
-		for _, scope := range scopes {
-			if scope == scopesPrefix+"tmc.admin" {
-				return true, nil
-			}
-			if strings.HasPrefix(scope, scopesPrefix+"tmc.ns.") && strings.HasSuffix(scope, ".read") {
-				if namespace, ok := extractNamespaceFromScope(scope); ok {
-					allowedNamespaces = append(allowedNamespaces, namespace)
-				}
-			}
-		}
-		if len(allowedNamespaces) > 0 {
-			ctx := r.Context()
-			ctx = context.WithValue(ctx, httptmc.ContextKeyBearerAuthNamespaces, allowedNamespaces)
-			*r = *r.WithContext(ctx)
-			return true, nil
+		allowed, handled := authorizeNamespaceListing(r, scopes)
+		if handled {
+			return allowed, nil
 		}
 	}
 
 	for _, scope := range scopes {
-		if scope == scopesPrefix+"tmc.admin" {
-			return true, nil
-		}
-		if scope == scopesPrefix+"tmc.repos.read" && pathParts[0] == "repos" && r.Method == "GET" {
-			return true, nil
-		}
-		if scope == scopesPrefix+"tmc.internal.read" && pathParts[0] == "info" && r.Method == "GET" {
-			return true, nil
-		}
-		if (scope == scopesPrefix+"tmc.health.read") && pathParts[0] == "healthz" && r.Method == "GET" {
-			return true, nil
-		}
-		if strings.HasPrefix(scope, scopesPrefix+"tmc.ns.") {
-			if namespaceFromScope, ok := extractNamespaceFromScope(scope); ok {
-				if namespaceFromPath == "" && r.Method == "POST" && pathParts[0] == "thing-models" {
-					if strings.HasSuffix(scope, ".write") {
-						tmbody, err := io.ReadAll(r.Body)
-						if err != nil {
-							panic(err)
-						}
-						r.Body = io.NopCloser(bytes.NewReader(tmbody))
-						var tm model.ThingModel
-						err = json.Unmarshal(tmbody, &tm)
-						if err != nil {
-							panic(err)
-						}
-						fmt.Println(utils.SanitizeName(tm.Author.Name))
-						if strings.EqualFold(utils.SanitizeName(tm.Author.Name), utils.SanitizeName(namespaceFromScope)) || namespaceFromScope == "*" {
-							fmt.Println(utils.SanitizeName(tm.Author.Name), utils.SanitizeName(namespaceFromScope))
-							r.Body = io.NopCloser(bytes.NewReader(tmbody))
-							return true, nil
-						} else {
-							return false, fmt.Errorf("user cannot import thing models into this namespace: %s", tm.Author.Name)
-						}
-					}
-				}
-				if (strings.EqualFold(utils.SanitizeName(namespaceFromPath), utils.SanitizeName(namespaceFromScope)) || namespaceFromScope == "*") && (pathParts[0] == "thing-models" || pathParts[0] == "inventory" || isAttachmentResource(pathParts[0])) {
-					if strings.HasSuffix(scope, ".read") && r.Method == "GET" {
-						return true, nil
-					} else if strings.HasSuffix(scope, ".write") && (r.Method == "POST" || r.Method == "PUT") {
-						return true, nil
-					} else if strings.HasSuffix(scope, "attachments.delete") && r.Method == "DELETE" && hasAttachmentsSegment(pathParts) {
-						return true, nil
-					} else if strings.HasSuffix(scope, "thingmodels.delete") && r.Method == "DELETE" && pathParts[0] == "thing-models" && !hasAttachmentsSegment(pathParts) {
-						return true, nil
-					}
-				}
-			} else {
-				return false, fmt.Errorf("scope '%s' malformed: expected format 'tmc.ns.<namespace>.<operation>'", scope)
-			}
+		allowed, err := authorizeScope(r, pathParts, namespaceFromPath, scope)
+		if err != nil || allowed {
+			return allowed, err
 		}
 	}
 	return false, fmt.Errorf("user does not have access to this resource")
+}
+
+func namespaceFromRequestPath(pathParts []string) string {
+	if len(pathParts) <= 1 {
+		return ""
+	}
+	if pathParts[1] == ".latest" || pathParts[1] == ".tmName" {
+		if len(pathParts) > 2 {
+			return pathParts[2]
+		}
+		return ""
+	}
+	return pathParts[1]
+}
+
+func authorizeNamespaceListing(r *http.Request, scopes []string) (allowed, handled bool) {
+	var allowedNamespaces []string
+	for _, scope := range scopes {
+		if scope == scopesPrefix+"tmc.admin" {
+			return true, true
+		}
+		if strings.HasPrefix(scope, scopesPrefix+"tmc.ns.") && strings.HasSuffix(scope, ".read") {
+			if namespace, ok := extractNamespaceFromScope(scope); ok {
+				allowedNamespaces = append(allowedNamespaces, namespace)
+			}
+		}
+	}
+	if len(allowedNamespaces) == 0 {
+		return false, false
+	}
+	ctx := context.WithValue(r.Context(), httptmc.ContextKeyBearerAuthNamespaces, allowedNamespaces)
+	*r = *r.WithContext(ctx)
+	return true, true
+}
+
+func authorizeScope(r *http.Request, pathParts []string, namespaceFromPath, scope string) (bool, error) {
+	if authorizeBuiltInScope(r, pathParts[0], scope) {
+		return true, nil
+	}
+	if !strings.HasPrefix(scope, scopesPrefix+"tmc.ns.") {
+		return false, nil
+	}
+	namespaceFromScope, ok := extractNamespaceFromScope(scope)
+	if !ok {
+		return false, fmt.Errorf("scope '%s' malformed: expected format 'tmc.ns.<namespace>.<operation>'", scope)
+	}
+	if namespaceFromPath == "" && r.Method == "POST" && pathParts[0] == "thing-models" && strings.HasSuffix(scope, ".write") {
+		return authorizeThingModelImport(r, namespaceFromScope)
+	}
+	if !namespaceAllowsPath(namespaceFromPath, namespaceFromScope, pathParts[0]) {
+		return false, nil
+	}
+	return namespaceAllowsMethod(r.Method, scope, pathParts)
+}
+
+func authorizeBuiltInScope(r *http.Request, resource, scope string) bool {
+	if scope == scopesPrefix+"tmc.admin" {
+		return true
+	}
+	if r.Method != "GET" {
+		return false
+	}
+	return (scope == scopesPrefix+"tmc.repos.read" && resource == "repos") ||
+		(scope == scopesPrefix+"tmc.internal.read" && resource == "info") ||
+		(scope == scopesPrefix+"tmc.health.read" && resource == "healthz")
+}
+
+func authorizeThingModelImport(r *http.Request, namespace string) (bool, error) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		return false, err
+	}
+	r.Body = io.NopCloser(bytes.NewReader(body))
+	var tm model.ThingModel
+	if err := json.Unmarshal(body, &tm); err != nil {
+		return false, err
+	}
+	author := utils.SanitizeName(tm.Author.Name)
+	if strings.EqualFold(author, utils.SanitizeName(namespace)) || namespace == "*" {
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		return true, nil
+	}
+	return false, fmt.Errorf("user cannot import thing models into this namespace: %s", tm.Author.Name)
+}
+
+func namespaceAllowsPath(namespaceFromPath, namespaceFromScope string, resource string) bool {
+	namespaceMatches := strings.EqualFold(utils.SanitizeName(namespaceFromPath), utils.SanitizeName(namespaceFromScope))
+	namespaceMatches = namespaceMatches || namespaceFromScope == "*"
+	validResource := resource == "thing-models" || resource == "inventory" || isAttachmentResource(resource)
+	return namespaceMatches && validResource
+}
+
+func namespaceAllowsMethod(method, scope string, pathParts []string) (bool, error) {
+	if strings.HasSuffix(scope, ".read") && method == "GET" {
+		return true, nil
+	}
+	if strings.HasSuffix(scope, ".write") && (method == "POST" || method == "PUT") {
+		return true, nil
+	}
+	if strings.HasSuffix(scope, "attachments.delete") && method == "DELETE" && hasAttachmentsSegment(pathParts) {
+		return true, nil
+	}
+	if strings.HasSuffix(scope, "thingmodels.delete") && method == "DELETE" && pathParts[0] == "thing-models" && !hasAttachmentsSegment(pathParts) {
+		return true, nil
+	}
+	return false, nil
 }

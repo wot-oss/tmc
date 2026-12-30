@@ -7,6 +7,7 @@ import (
 	"github.com/wot-oss/tmc/internal/repos"
 )
 
+//nolint:staticcheck // Keep access errors adjacent to the primary error for existing callers.
 func List(ctx context.Context, rSpec model.RepoSpec, search *model.Filters) (model.SearchResult, error, []*repos.RepoAccessError) {
 	u, err := repos.GetUnion(rSpec)
 	if err != nil {

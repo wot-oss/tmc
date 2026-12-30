@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/repos"
 	"github.com/wot-oss/tmc/internal/repos/mocks"
@@ -264,7 +265,7 @@ func TestCheckIntegrity_IndexedResources(t *testing.T) {
 		r.On("Fetch", mock.Anything, "mycompany/bartech/bazlamp/v0.0.1-20240101120000-78ff2e36fe32.tm.json").Return("mycompany/bartech/bazlamp/v0.0.1-20240101120000-78ff2e36fe32.tm.json", []byte(tm1), nil)
 		// when: CheckIntegrity returns an error
 		r.On("CheckIntegrity", mock.Anything, mock.Anything).Return([]model.CheckResult{
-			{model.CheckErr, "mycompany/bartech/bazlamp/v0.0.1-20240101120000-78ff2e36fe32.tm.json", "something unexpected"},
+			{Typ: model.CheckErr, ResourceName: "mycompany/bartech/bazlamp/v0.0.1-20240101120000-78ff2e36fe32.tm.json", Message: "something unexpected"},
 		}, errors.New("something")).Once()
 		err := CheckIntegrity(context.Background(), model.NewRepoSpec("r1"), nil, OutputFormatPlain)
 		// then: there is an error

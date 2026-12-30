@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func setupDefaultConfigDir() func() {
+func setupDefaultConfigDir(t *testing.T) {
 	temp, err := os.MkdirTemp("", "config")
 	if err != nil {
 		panic(err)
@@ -18,14 +18,16 @@ func setupDefaultConfigDir() func() {
 
 	orgDir := ConfigDir
 	ConfigDir = temp
-	return func() {
+	t.Cleanup(func() {
 		ConfigDir = orgDir
-		os.RemoveAll(temp)
-	}
+		if err := os.RemoveAll(temp); err != nil {
+			t.Errorf("failed to remove temporary config directory: %v", err)
+		}
+	})
 }
 
 func TestSaveConfigOverwritesOnlyKeyValue(t *testing.T) {
-	defer setupDefaultConfigDir()()
+	setupDefaultConfigDir(t)
 
 	// given: a config file
 	configFile := filepath.Join(ConfigDir, "cfg.json")
@@ -80,7 +82,7 @@ func TestSaveConfigOverwritesOnlyKeyValue(t *testing.T) {
 }
 
 func TestDeleteConfigRemovesOnlyKeyValue(t *testing.T) {
-	defer setupDefaultConfigDir()()
+	setupDefaultConfigDir(t)
 
 	// given: a config file
 	configFile := filepath.Join(ConfigDir, "config.json")

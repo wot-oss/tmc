@@ -17,7 +17,7 @@ import (
 	"github.com/wot-oss/tmc/internal/utils"
 )
 
-const ContextKeyBearerAuthNamespaces = "BearerAuth.Namespaces"
+const ContextKeyBearerAuthNamespaces contextKey = "BearerAuth.Namespaces"
 
 type TmcHandler struct {
 	Service     HandlerService
@@ -69,23 +69,8 @@ func NewJobManager() *JobManager {
 // GetInventory returns the inventory of the catalog
 // (GET /inventory)
 func (h *TmcHandler) GetInventory(w http.ResponseWriter, r *http.Request, params server.GetInventoryParams) {
-	var page, pageSize, offset, limit int
+	page, pageSize, offset, limit := inventoryPagination(params)
 	filters := convertParams(params)
-	if params.Page != nil || params.PageSize != nil {
-		page = 1
-		if params.Page != nil && *params.Page > 0 {
-			page = *params.Page
-		}
-		pageSize = 100
-		if params.PageSize != nil && *params.PageSize > 0 {
-			pageSize = *params.PageSize
-		}
-		offset = (page - 1) * pageSize
-		limit = pageSize
-	} else {
-		offset = -1
-		limit = -1
-	}
 	filters, allowed := h.restrictFiltersToTokenNamespaces(r, filters)
 	if !allowed {
 		resp := toInventoryResponse(h.createContext(r), model.SearchResult{
@@ -117,9 +102,6 @@ func (h *TmcHandler) GetInventory(w http.ResponseWriter, r *http.Request, params
 	if params.FilterLatest != nil && *params.FilterLatest {
 		inv = filterLatestVersions(inv)
 	}
-	if params.FilterLatest != nil && *params.FilterLatest {
-		inv = filterLatestVersions(inv)
-	}
 
 	if err != nil {
 		HandleErrorResponse(w, r, err)
@@ -129,6 +111,20 @@ func (h *TmcHandler) GetInventory(w http.ResponseWriter, r *http.Request, params
 	ctx := h.createContext(r)
 	resp := toInventoryResponse(ctx, *inv, page, pageSize)
 	HandleJsonResponse(w, r, http.StatusOK, resp)
+}
+
+func inventoryPagination(params server.GetInventoryParams) (page, pageSize, offset, limit int) {
+	if params.Page == nil && params.PageSize == nil {
+		return 0, 0, -1, -1
+	}
+	page, pageSize = 1, 100
+	if params.Page != nil && *params.Page > 0 {
+		page = *params.Page
+	}
+	if params.PageSize != nil && *params.PageSize > 0 {
+		pageSize = *params.PageSize
+	}
+	return page, pageSize, (page - 1) * pageSize, pageSize
 }
 
 func (h *TmcHandler) restrictFiltersToTokenNamespaces(r *http.Request, filters *model.Filters) (*model.Filters, bool) {
@@ -383,9 +379,10 @@ func (h *TmcHandler) ImportThingModel(w http.ResponseWriter, r *http.Request, p 
 		return
 	}
 
-	defer r.Body.Close()
 	b, err := io.ReadAll(r.Body)
-	err = r.Body.Close()
+	if closeErr := r.Body.Close(); err == nil {
+		err = closeErr
+	}
 
 	if err != nil {
 		HandleErrorResponse(w, r, err)
@@ -712,8 +709,10 @@ func (h *TmcHandler) PutManufacturerAttachmentByName(w http.ResponseWriter, r *h
 }
 
 func (h *TmcHandler) putAttachment(w http.ResponseWriter, r *http.Request, repo string, ref model.AttachmentContainerRef, attachmentFileName string, contentType string, force bool) {
-	defer r.Body.Close()
 	b, err := io.ReadAll(r.Body)
+	if closeErr := r.Body.Close(); err == nil {
+		err = closeErr
+	}
 	if err != nil {
 		HandleErrorResponse(w, r, err)
 		return

@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
+
 	"github.com/wot-oss/tmc/cmd"
 	"github.com/wot-oss/tmc/cmd/completion"
 	"github.com/wot-oss/tmc/internal/app/cli"
@@ -55,6 +56,8 @@ func init() {
 	cmd.AddRepoDisambiguatorFlags(attachmentListCmd)
 	cmd.AddOutputFormatFlag(attachmentListCmd)
 	attachmentListCmd.Flags().StringP("type", "t", "", "Type of attachment container: id, name, author, manufacturer")
-	attachmentListCmd.MarkFlagRequired("type")
+	if err := attachmentListCmd.MarkFlagRequired("type"); err != nil {
+		panic(err)
+	}
 	attachmentCmd.AddCommand(attachmentListCmd)
 }

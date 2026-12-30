@@ -4,11 +4,14 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
+
 	"github.com/wot-oss/tmc/internal/app/cli"
 )
 
 // digestCmd is only intended for testing and is therefore commented out.
 // If you need to just calculate version digests of some files, you can _temporarily_ remove comment in init()
+//
+//nolint:unused // Kept as a manual developer utility; intentionally not registered.
 var digestCmd = &cobra.Command{
 	Use:   "digest <filename>",
 	Short: "Calculate version digest of a TM file",

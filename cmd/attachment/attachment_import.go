@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
+
 	"github.com/wot-oss/tmc/cmd"
 	"github.com/wot-oss/tmc/cmd/completion"
 	"github.com/wot-oss/tmc/internal/app/cli"
@@ -71,5 +72,7 @@ func init() {
 	attachmentImportCmd.Flags().StringP("name", "n", "", "Use this name for the attachment instead of the original file name")
 	attachmentImportCmd.Flags().Bool("force", false, `Force import, even if there is conflict with existing attachment.`)
 	attachmentImportCmd.Flags().StringP("type", "t", "", "Type of attachment container: id, name, author, manufacturer")
-	attachmentImportCmd.MarkFlagRequired("type")
+	if err := attachmentImportCmd.MarkFlagRequired("type"); err != nil {
+		panic(err)
+	}
 }

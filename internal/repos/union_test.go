@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+
 	"github.com/wot-oss/tmc/internal/config"
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/testutils"
@@ -17,7 +18,11 @@ import (
 func TestUnion_Search(t *testing.T) {
 	t.Run("no bleve index", func(t *testing.T) {
 		tempDir, _ := os.MkdirTemp("", "tmc-export")
-		defer os.RemoveAll(tempDir)
+		t.Cleanup(func() {
+			if err := os.RemoveAll(tempDir); err != nil {
+				t.Errorf("remove temporary directory: %v", err)
+			}
+		})
 		old := config.ConfigDir
 		config.ConfigDir = filepath.Join(tempDir, "config")
 		defer func() { config.ConfigDir = old }()
@@ -37,7 +42,11 @@ func TestUnion_Search(t *testing.T) {
 	})
 	t.Run("existing bleve index", func(t *testing.T) {
 		tempDir, _ := os.MkdirTemp("", "tmc-export")
-		defer os.RemoveAll(tempDir)
+		t.Cleanup(func() {
+			if err := os.RemoveAll(tempDir); err != nil {
+				t.Errorf("remove temporary directory: %v", err)
+			}
+		})
 		old := config.ConfigDir
 		config.ConfigDir = filepath.Join(tempDir, "config")
 		defer func() { config.ConfigDir = old }()
@@ -68,7 +77,11 @@ func TestUnion_Search(t *testing.T) {
 	})
 	t.Run("outdated bleve index", func(t *testing.T) {
 		tempDir, _ := os.MkdirTemp("", "tmc-export")
-		defer os.RemoveAll(tempDir)
+		t.Cleanup(func() {
+			if err := os.RemoveAll(tempDir); err != nil {
+				t.Errorf("remove temporary directory: %v", err)
+			}
+		})
 		old := config.ConfigDir
 		config.ConfigDir = filepath.Join(tempDir, "config")
 		defer func() { config.ConfigDir = old }()
