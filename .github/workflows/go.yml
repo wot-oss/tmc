@@ -32,6 +32,17 @@ jobs:
           echo 'extends: ["spectral:oas"]' > .spectral.yaml
           spectral lint ${OPENAPI_SPEC}
 
+  golangci-lint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26"
+      - uses: golangci/golangci-lint-action@v7
+
   changes:
     runs-on: ubuntu-latest
     permissions:
@@ -83,14 +94,6 @@ jobs:
           cache-dependency-path: |
             go.sum
             ${{ runner.os }}-${{ github.run_id }}
-
-      - name: Install Goimports
-        if: ${{ startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' }}
-        run: go install golang.org/x/tools/cmd/goimports@latest
-
-      - name: Check Golang imports order and formatting
-        if: ${{ startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' }}
-        run: goimports -l -w .
 
       - name: Test (Linux/macOS)
         if: ${{ ( startsWith(github.ref, 'refs/tags') || needs.changes.outputs.code == 'true' ) && (runner.os == 'Linux' || runner.os == 'macOS') }}
