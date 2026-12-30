@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math"
 	"os"
 	"path/filepath"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/blevesearch/bleve/v2"
 	"github.com/spf13/viper"
+
 	"github.com/wot-oss/tmc/internal/config"
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/utils"
@@ -62,7 +64,7 @@ const (
 	maxIndexingBatchSize = math.MaxInt
 )
 
-var ValidRepoNameRegex = regexp.MustCompile("^[a-zA-Z0-9][\\w\\-_:]*$")
+var ValidRepoNameRegex = regexp.MustCompile(`^[a-zA-Z0-9][\w\-_:]*$`)
 
 // helperTxtFileContent sorts and deduplicates the names, drops empty ones and joins them without a trailing newline
 func helperTxtFileContent(names []string) []byte {
@@ -586,7 +588,48 @@ func BleveIndexPath(repo Repo) string {
 	return filepath.Join(config.ConfigDir, ".search-indexes", hashStr)
 }
 
-func UpdateRepoIndex(ctx context.Context, repo Repo) error {
+func collectIndexMetadata(data []*model.IndexEntry) (authors, manufacturers, mpns, protocols []string) {
+	for _, entry := range data {
+		if !slices.Contains(authors, entry.Author.Name) {
+			authors = append(authors, entry.Author.Name)
+		}
+		if !slices.Contains(manufacturers, entry.Manufacturer.Name) {
+			manufacturers = append(manufacturers, entry.Manufacturer.Name)
+		}
+		if !slices.Contains(mpns, entry.Mpn) {
+			mpns = append(mpns, entry.Mpn)
+		}
+		for _, version := range entry.Versions {
+			for _, protocol := range version.Protocols {
+				if !slices.Contains(protocols, protocol) {
+					protocols = append(protocols, protocol)
+				}
+			}
+		}
+	}
+	return authors, manufacturers, mpns, protocols
+}
+
+func writeIndexHelperFiles(names, authors, manufacturers, mpns, protocols []string, write func([]string, string) error) error {
+	files := []struct {
+		values []string
+		name   string
+	}{
+		{names, TmNamesFile},
+		{authors, TmAuthorsFile},
+		{manufacturers, TmManufacturersFile},
+		{mpns, TmMpnsFile},
+		{protocols, TmProtocolsFile},
+	}
+	for _, file := range files {
+		if err := write(file.values, file.name); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func UpdateRepoIndex(ctx context.Context, repo Repo) (retErr error) {
 	log := utils.GetLogger(ctx, "UpdateRepoIndex")
 	searchResult, err := repo.List(ctx, nil)
 	if err != nil {
@@ -605,7 +648,11 @@ func UpdateRepoIndex(ctx context.Context, repo Repo) error {
 		}
 	}
 
-	defer index.Close()
+	defer func() {
+		if closeErr := index.Close(); closeErr != nil {
+			retErr = errors.Join(retErr, fmt.Errorf("failed to close search index: %w", closeErr))
+		}
+	}()
 
 	contents := searchResult.Entries
 	var batch *bleve.Batch
@@ -615,50 +662,29 @@ func UpdateRepoIndex(ctx context.Context, repo Repo) error {
 	for _, value := range contents {
 		for _, version := range value.Versions {
 			totalCount++
-			// check if document is already indexed
-			doc, _ := index.Document(version.TMID)
-			if doc != nil {
-				// already indexed -> skip
-				continue
-			}
-			// fetch document
-			id, thing, err := repo.Fetch(ctx, version.TMID)
-			_ = id
+			var indexed bool
+			var err error
+			batch, indexed, err = indexMissingVersion(ctx, repo, index, version.TMID, batch, log)
 			if err != nil {
-				log.Warn("can't fetch TM", "error", err)
+				return err
+			}
+			if !indexed {
 				continue
-			}
-			var data any
-			unmErr := json.Unmarshal(thing, &data)
-			if unmErr != nil {
-				log.Warn("can't unmarshal TM", "error", unmErr)
-				continue
-			}
-
-			if batch == nil {
-				batch = index.NewBatch()
-			}
-			var idxErr error
-			idxErr = batch.Index(version.TMID, data)
-			if idxErr != nil {
-				return fmt.Errorf("can't index TM: %w", idxErr)
 			}
 			batchCount++
 			indexedCount++
 			if batchCount >= maxIndexingBatchSize {
-				batchCount = 0
-				err = index.Batch(batch)
-				if err != nil {
-					return fmt.Errorf("can't run batch: %w", err)
+				if err := flushIndexBatch(index, batch); err != nil {
+					return err
 				}
 				batch = nil
+				batchCount = 0
 			}
 		}
 	}
 	if batch != nil {
-		err = index.Batch(batch)
-		if err != nil {
-			return fmt.Errorf("can't run batch: %w", err)
+		if err := flushIndexBatch(index, batch); err != nil {
+			return err
 		}
 	}
 	lu := searchResult.LastUpdated.Format(time.RFC3339Nano)
@@ -669,4 +695,35 @@ func UpdateRepoIndex(ctx context.Context, repo Repo) error {
 	utils.GetLogger(ctx, "create-si").Info(fmt.Sprintf("indexed %d new Thing Models out of %d\n", indexedCount, totalCount))
 	return nil
 
+}
+
+func indexMissingVersion(ctx context.Context, repo Repo, index bleve.Index, tmid string, batch *bleve.Batch, log *slog.Logger) (*bleve.Batch, bool, error) {
+	doc, _ := index.Document(tmid)
+	if doc != nil {
+		return batch, false, nil
+	}
+	_, thing, err := repo.Fetch(ctx, tmid)
+	if err != nil {
+		log.Warn("can't fetch TM", "error", err)
+		return batch, false, nil
+	}
+	var data any
+	if err := json.Unmarshal(thing, &data); err != nil {
+		log.Warn("can't unmarshal TM", "error", err)
+		return batch, false, nil
+	}
+	if batch == nil {
+		batch = index.NewBatch()
+	}
+	if err := batch.Index(tmid, data); err != nil {
+		return batch, false, fmt.Errorf("can't index TM: %w", err)
+	}
+	return batch, true, nil
+}
+
+func flushIndexBatch(index bleve.Index, batch *bleve.Batch) error {
+	if err := index.Batch(batch); err != nil {
+		return fmt.Errorf("can't run batch: %w", err)
+	}
+	return nil
 }

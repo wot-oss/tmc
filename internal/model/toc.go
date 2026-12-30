@@ -272,7 +272,7 @@ func (idx *Index) Insert(ctm *ThingModel) error {
 	// TODO: check if id already exists?
 	// Append version information to entry
 	externalID := ""
-	original := ctm.Links.FindLink("original")
+	original := ctm.FindLink("original")
 	if original != nil {
 		externalID = original.HRef
 	}
@@ -342,9 +342,7 @@ func (idx *Index) Delete(id string) (updated bool, deletedName string, err error
 			idx.Data = slices.DeleteFunc(idx.Data, func(entry *IndexEntry) bool {
 				return entry.Name == name
 			})
-			if _, exists := idx.dataByName[name]; exists {
-				delete(idx.dataByName, name)
-			}
+			delete(idx.dataByName, name)
 			return updated, name, nil
 		}
 	}
@@ -352,9 +350,30 @@ func (idx *Index) Delete(id string) (updated bool, deletedName string, err error
 }
 
 func (idx *Index) FindAttachmentContainer(ref AttachmentContainerRef) (*AttachmentContainer, *IndexEntry, error) {
-	k := ref.Kind()
-	var indexEntry *IndexEntry
-	switch k {
+	container, indexEntry, err := idx.findAttachmentContainerEntry(ref)
+	if err != nil || container != nil {
+		return container, indexEntry, err
+	}
+
+	if indexEntry == nil {
+		if ref.Kind() == AttachmentContainerKindTMID {
+			return nil, nil, ErrTMNotFound
+		}
+		return nil, nil, ErrTMNameNotFound
+	}
+	if ref.Kind() == AttachmentContainerKindTMID {
+		for _, v := range indexEntry.Versions {
+			if v.TMID == ref.TMID {
+				return &v.AttachmentContainer, indexEntry, nil
+			}
+		}
+		return nil, nil, ErrTMNotFound
+	}
+	return &indexEntry.AttachmentContainer, indexEntry, nil
+}
+
+func (idx *Index) findAttachmentContainerEntry(ref AttachmentContainerRef) (*AttachmentContainer, *IndexEntry, error) {
+	switch ref.Kind() {
 	case AttachmentContainerKindInvalid:
 		return nil, nil, ErrInvalidIdOrName
 	case AttachmentContainerKindAuthor:
@@ -374,31 +393,15 @@ func (idx *Index) FindAttachmentContainer(ref AttachmentContainerRef) (*Attachme
 		if err != nil {
 			return nil, nil, err
 		}
-		indexEntry = idx.FindByName(id.Name)
+		return nil, idx.FindByName(id.Name), nil
 	case AttachmentContainerKindTMName:
 		fn, err := ParseFetchName(ref.TMName)
 		if err != nil || fn.Semver != "" {
 			return nil, nil, ErrInvalidIdOrName
 		}
-		indexEntry = idx.FindByName(ref.TMName)
+		return nil, idx.FindByName(ref.TMName), nil
 	}
-
-	if indexEntry == nil {
-		if k == AttachmentContainerKindTMID {
-			return nil, nil, ErrTMNotFound
-		}
-		return nil, nil, ErrTMNameNotFound
-	}
-	versions := indexEntry.Versions
-	if k == AttachmentContainerKindTMID {
-		for _, v := range versions {
-			if v.TMID == ref.TMID {
-				return &v.AttachmentContainer, indexEntry, nil
-			}
-		}
-		return nil, nil, ErrTMNotFound
-	}
-	return &indexEntry.AttachmentContainer, indexEntry, nil
+	return nil, nil, ErrTMNameNotFound
 }
 
 const AttachmentsDir = ".attachments"

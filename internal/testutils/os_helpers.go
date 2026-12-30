@@ -2,6 +2,7 @@ package testutils
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -45,7 +46,7 @@ func CopyDir(from, to string) error {
 	return nil
 }
 
-func CopyFile(from, to string) error {
+func CopyFile(from, to string) (retErr error) {
 	from, err := filepath.Abs(from)
 	if err != nil {
 		return err
@@ -63,13 +64,21 @@ func CopyFile(from, to string) error {
 	if err != nil {
 		return err
 	}
-	defer fromF.Close()
+	defer func() {
+		if err := fromF.Close(); err != nil {
+			retErr = errors.Join(retErr, fmt.Errorf("failed to close source file: %w", err))
+		}
+	}()
 
 	toF, err := os.OpenFile(to, os.O_WRONLY|os.O_CREATE, filePermissions)
 	if err != nil {
 		return err
 	}
-	defer toF.Close()
+	defer func() {
+		if err := toF.Close(); err != nil {
+			retErr = errors.Join(retErr, fmt.Errorf("failed to close destination file: %w", err))
+		}
+	}()
 
 	_, err = io.Copy(toF, fromF)
 	if err != nil {

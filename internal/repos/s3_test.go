@@ -18,6 +18,7 @@ import (
 	"github.com/aws/smithy-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/testutils"
 	"github.com/wot-oss/tmc/internal/testutils/s3mocks"
@@ -97,17 +98,10 @@ func TestNewS3Repo(t *testing.T) {
 		assert.Equal(t, spec, repo.Spec())
 	})
 	t.Run("with full config via environment variables", func(t *testing.T) {
-		os.Setenv("MY_AWS_BUCKET", awsBucket)
-		os.Setenv("MY_AWS_REGION", awsRegion)
-		os.Setenv("MY_AWS_AK", awsAk)
-		os.Setenv("MY_AWS_SK", awsSk)
-
-		defer func() {
-			os.Unsetenv("MY_AWS_BUCKET")
-			os.Unsetenv("MY_AWS_REGION")
-			os.Unsetenv("MY_AWS_AK")
-			os.Unsetenv("MY_AWS_SK")
-		}()
+		t.Setenv("MY_AWS_BUCKET", awsBucket)
+		t.Setenv("MY_AWS_REGION", awsRegion)
+		t.Setenv("MY_AWS_AK", awsAk)
+		t.Setenv("MY_AWS_SK", awsSk)
 
 		repo, err := NewS3Repo(map[string]any{
 			KeyRepoType:               RepoTypeS3,
@@ -191,7 +185,6 @@ func TestS3Repo_ListByName(t *testing.T) {
 }
 
 func TestS3Repo_Versions(t *testing.T) {
-	const tmName = "omnicorp-tm-department/omnicorp/omnilamp"
 	_, idx, err := utils.ReadRequiredFile("../../test/data/list/tm-catalog.toc.json")
 	assert.NoError(t, err)
 
@@ -219,10 +212,10 @@ func TestS3Repo_Versions(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Len(t, vers, 1)
 
-	vers, err = r.Versions(ctx, "omnicorp-r-d-research/omnicorp-gmbh-co-kg/nothing-here")
+	_, err = r.Versions(ctx, "omnicorp-r-d-research/omnicorp-gmbh-co-kg/nothing-here")
 	assert.ErrorIs(t, err, model.ErrTMNameNotFound)
 
-	vers, err = r.Versions(ctx, "")
+	_, err = r.Versions(ctx, "")
 	assert.ErrorIs(t, err, model.ErrTMNameNotFound)
 }
 
@@ -325,7 +318,7 @@ func TestS3Repo_Fetch(t *testing.T) {
 
 func TestS3Repo_Import(t *testing.T) {
 	temp, _ := os.MkdirTemp("", "s3r")
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() { assert.NoError(t, os.RemoveAll(temp)) })
 
 	// given: S3 repo with ThingModels
 	c := getS3Mock(t, temp)
@@ -365,11 +358,15 @@ func TestS3Repo_Import(t *testing.T) {
 
 func TestS3Repo_Delete(t *testing.T) {
 	temp, _ := os.MkdirTemp("", "s3r")
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() {
+		if err := os.RemoveAll(temp); err != nil {
+			t.Errorf("remove temporary directory: %v", err)
+		}
+	})
 	assert.NoError(t, prepareS3MockBucket("../../test/data/index", temp))
 
 	wd, _ := os.Getwd()
-	defer os.Chdir(wd)
+	t.Cleanup(func() { assert.NoError(t, os.Chdir(wd)) })
 	_ = os.Chdir(temp)
 
 	// given: S3 repo with ThingModels
@@ -431,11 +428,15 @@ func TestS3Repo_Delete(t *testing.T) {
 
 func TestS3Repo_Index(t *testing.T) {
 	temp, _ := os.MkdirTemp("", "s3r")
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() {
+		if err := os.RemoveAll(temp); err != nil {
+			t.Errorf("remove temporary directory: %v", err)
+		}
+	})
 	assert.NoError(t, prepareS3MockBucket("../../test/data/index", temp))
 
 	wd, _ := os.Getwd()
-	defer os.Chdir(wd)
+	t.Cleanup(func() { assert.NoError(t, os.Chdir(wd)) })
 	_ = os.Chdir(temp)
 
 	// given: S3 repo with ThingModels and no index
@@ -581,7 +582,11 @@ func TestS3Repo_Index(t *testing.T) {
 
 func TestS3Repo_FetchAttachment(t *testing.T) {
 	temp, _ := os.MkdirTemp("", "s3r")
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() {
+		if err := os.RemoveAll(temp); err != nil {
+			t.Errorf("remove temporary directory: %v", err)
+		}
+	})
 	assert.NoError(t, prepareS3MockBucket("../../test/data/repos/file/attachments", temp))
 
 	c := getS3Mock(t, temp)
@@ -629,7 +634,11 @@ func TestS3Repo_FetchAttachment(t *testing.T) {
 
 func TestS3Repo_ImportAttachment(t *testing.T) {
 	temp, _ := os.MkdirTemp("", "s3r")
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() {
+		if err := os.RemoveAll(temp); err != nil {
+			t.Errorf("remove temporary directory: %v", err)
+		}
+	})
 	assert.NoError(t, prepareS3MockBucket("../../test/data/repos/file/attachments", temp))
 
 	c := getS3Mock(t, temp)
@@ -718,7 +727,11 @@ func TestS3Repo_ImportAttachment(t *testing.T) {
 
 func TestS3Repo_DeleteAttachment(t *testing.T) {
 	temp, _ := os.MkdirTemp("", "s3r")
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() {
+		if err := os.RemoveAll(temp); err != nil {
+			t.Errorf("remove temporary directory: %v", err)
+		}
+	})
 	assert.NoError(t, prepareS3MockBucket("../../test/data/repos/file/attachments", temp))
 
 	c := getS3Mock(t, temp)
@@ -771,7 +784,11 @@ func TestS3Repo_CheckIntegrity(t *testing.T) {
 
 	t.Run("with only valid ThingModels", func(t *testing.T) {
 		temp, _ := os.MkdirTemp("", "s3r")
-		defer os.RemoveAll(temp)
+		t.Cleanup(func() {
+			if err := os.RemoveAll(temp); err != nil {
+				t.Errorf("remove temporary directory: %v", err)
+			}
+		})
 		assert.NoError(t, prepareS3MockBucket("../../test/data/index", temp))
 
 		c := getS3Mock(t, temp)
@@ -793,7 +810,11 @@ func TestS3Repo_CheckIntegrity(t *testing.T) {
 
 	t.Run("with a directory without index", func(t *testing.T) {
 		temp, _ := os.MkdirTemp("", "s3r")
-		defer os.RemoveAll(temp)
+		t.Cleanup(func() {
+			if err := os.RemoveAll(temp); err != nil {
+				t.Errorf("remove temporary directory: %v", err)
+			}
+		})
 		assert.NoError(t, prepareS3MockBucket("../../test/data/index", temp))
 
 		c := getS3Mock(t, temp)
@@ -811,7 +832,11 @@ func TestS3Repo_CheckIntegrity(t *testing.T) {
 
 	t.Run("with some invalid files", func(t *testing.T) {
 		temp, _ := os.MkdirTemp("", "s3r")
-		defer os.RemoveAll(temp)
+		t.Cleanup(func() {
+			if err := os.RemoveAll(temp); err != nil {
+				t.Errorf("remove temporary directory: %v", err)
+			}
+		})
 		assert.NoError(t, prepareS3MockBucket("../../test/data/integrity/faulty", temp))
 
 		c := getS3Mock(t, temp)
@@ -837,7 +862,11 @@ func TestS3Repo_CheckIntegrity(t *testing.T) {
 
 func TestS3Repo_ListCompletions(t *testing.T) {
 	temp, _ := os.MkdirTemp("", "s3r")
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() {
+		if err := os.RemoveAll(temp); err != nil {
+			t.Errorf("remove temporary directory: %v", err)
+		}
+	})
 
 	c := getS3Mock(t, temp)
 	r := S3Repo{bucket: bucket, client: c}
@@ -1037,8 +1066,12 @@ func getS3Mock(t *testing.T, filePath string) *s3mocks.S3Client {
 			fName := toBucketObject(*params.Key)
 
 			buf := new(bytes.Buffer)
-			buf.ReadFrom(params.Body)
-			testutils.CreateFile(filePath, fName, buf.Bytes())
+			if _, err := buf.ReadFrom(params.Body); err != nil {
+				return nil, err
+			}
+			if err := testutils.CreateFile(filePath, fName, buf.Bytes()); err != nil {
+				return nil, err
+			}
 			return &s3.PutObjectOutput{}, nil
 		}).Maybe()
 
@@ -1084,15 +1117,17 @@ func getS3Mock(t *testing.T, filePath string) *s3mocks.S3Client {
 }
 
 func prepareS3MockBucket(fromDir, toDir string) error {
-	err := filepath.Walk(fromDir, func(p string, info os.FileInfo, err error) error {
+	err := filepath.Walk(fromDir, func(p string, info os.FileInfo, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
 		if info.IsDir() {
 			return nil
 		}
 		srcFile := strings.TrimPrefix(filepath.ToSlash(p), filepath.ToSlash(fromDir))
 		srcFile = strings.TrimPrefix(srcFile, "/")
 		tgtFile := toBucketObject(srcFile)
-		err = testutils.CopyFile(p, path.Join(toDir, tgtFile))
-		return err
+		return testutils.CopyFile(p, path.Join(toDir, tgtFile))
 	})
 	return err
 }

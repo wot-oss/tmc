@@ -12,6 +12,7 @@ import (
 
 	"github.com/blevesearch/bleve/v2"
 	"github.com/blevesearch/bleve/v2/search"
+
 	"github.com/wot-oss/tmc/internal/utils"
 )
 
@@ -202,7 +203,7 @@ func (sr *SearchResult) FilterByQuery(query, indexPath string) error {
 	return nil
 }
 
-func getMatcherByBleveSearch(query, indexPath string) (func(e FoundVersion) bool, error) {
+func getMatcherByBleveSearch(query, indexPath string) (matcher func(e FoundVersion) bool, retErr error) {
 	_, err := os.Stat(indexPath)
 	if err != nil {
 		return nil, ErrSearchIndexNotFound
@@ -211,7 +212,11 @@ func getMatcherByBleveSearch(query, indexPath string) (func(e FoundVersion) bool
 	if errOpen != nil {
 		return nil, fmt.Errorf("couldn't open bleve index: %w", errOpen)
 	} else {
-		defer bleveIdx.Close()
+		defer func() {
+			if closeErr := bleveIdx.Close(); closeErr != nil {
+				retErr = errors.Join(retErr, fmt.Errorf("failed to close search index: %w", closeErr))
+			}
+		}()
 		q := bleve.NewQueryStringQuery(query)
 		req := bleve.NewSearchRequestOptions(q, 100000, 0, false)
 		req.IncludeLocations = true
@@ -232,7 +237,7 @@ func getMatcherByBleveSearch(query, indexPath string) (func(e FoundVersion) bool
 			}
 			if hit, ok := scores[v.TMID]; ok {
 				var locs []string
-				for field, _ := range hit.Locations {
+				for field := range hit.Locations {
 					locs = append(locs, field)
 				}
 				slices.Sort(locs)

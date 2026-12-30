@@ -7,10 +7,12 @@ import (
 	"github.com/wot-oss/tmc/internal/app/http/jwt"
 
 	"github.com/spf13/viper"
+
 	"github.com/wot-oss/tmc/internal/config"
 	"github.com/wot-oss/tmc/internal/utils"
 
 	"github.com/spf13/cobra"
+
 	"github.com/wot-oss/tmc/internal/app/cli"
 )
 

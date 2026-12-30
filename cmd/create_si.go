@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
+
 	"github.com/wot-oss/tmc/internal/app/cli"
 )
 

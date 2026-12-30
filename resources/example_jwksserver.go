@@ -183,13 +183,17 @@ func jwksHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	w.Write(data)
+	if _, err := w.Write(data); err != nil {
+		fmt.Printf("failed to write JWKS response: %v\n", err)
+	}
 }
 
 func StartServer() {
 	http.HandleFunc(JWKSPath, jwksHandler)
 	fmt.Printf("Starting JWKS server on http://%s:%s%s\n", JWKSHost, JWKSPort, JWKSPath)
-	http.ListenAndServe(fmt.Sprintf("%s:%s", JWKSHost, JWKSPort), nil)
+	if err := http.ListenAndServe(fmt.Sprintf("%s:%s", JWKSHost, JWKSPort), nil); err != nil {
+		fmt.Printf("JWKS server stopped with an error: %v\n", err)
+	}
 }
 
 func main() {
@@ -214,7 +218,7 @@ func main() {
 
 	for {
 		var scopes, issuer, audience string
-		var expiry int = 60
+		var expiry = 60
 
 		fmt.Print("\nEnter custom scopes (space-separated, or 'q' to quit): ")
 		scanner.Scan()

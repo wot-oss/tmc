@@ -1,11 +1,13 @@
 package internal
 
 import (
+	"context"
 	"log/slog"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
 	"github.com/wot-oss/tmc/internal/config"
 )
 
@@ -66,6 +68,6 @@ func TestLogEnabledByLogLevel(t *testing.T) {
 		// then: the logs are written to the default handler
 		assert.True(t, isDefaultHandler)
 		// and then: the expected loglevel is enabled
-		assert.True(t, lh.Enabled(nil, test.out))
+		assert.True(t, lh.Enabled(context.TODO(), test.out))
 	}
 }

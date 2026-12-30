@@ -3,6 +3,7 @@ package repos
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -17,8 +18,8 @@ import (
 	"github.com/wot-oss/tmc/internal/testutils"
 
 	"github.com/stretchr/testify/assert"
+
 	"github.com/wot-oss/tmc/internal/model"
-	"golang.org/x/exp/rand"
 )
 
 func TestNewFileRepo(t *testing.T) {
@@ -54,8 +55,7 @@ func TestNewFileRepo(t *testing.T) {
 	})
 
 	t.Run("env var path", func(t *testing.T) {
-		os.Setenv("TMC_TEST_ENV_VAR_PATH", "/some/path")
-		defer os.Unsetenv("TMC_TEST_ENV_VAR_PATH")
+		t.Setenv("TMC_TEST_ENV_VAR_PATH", "/some/path")
 		repo, err := NewFileRepo(map[string]any{
 			"type": "file",
 			"loc":  "$TMC_TEST_ENV_VAR_PATH",
@@ -127,7 +127,7 @@ func TestValidatesRoot(t *testing.T) {
 
 func TestFileRepo_Fetch(t *testing.T) {
 	temp, _ := os.MkdirTemp("", "fr")
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() { assert.NoError(t, os.RemoveAll(temp)) })
 	r := &FileRepo{
 		root: temp,
 		spec: model.NewRepoSpec("fr"),
@@ -166,7 +166,7 @@ func TestFileRepo_Fetch(t *testing.T) {
 	assert.Equal(t, idA, actId)
 	assert.Equal(t, fileA, content)
 
-	actId, content, err = r.Fetch(context.Background(), tmName+"/v1.0.0-20231212142856-e49617d2e4fc.tm.json")
+	actId, _, err = r.Fetch(context.Background(), tmName+"/v1.0.0-20231212142856-e49617d2e4fc.tm.json")
 	assert.ErrorIs(t, err, model.ErrTMNotFound)
 	assert.Equal(t, "", actId)
 
@@ -174,7 +174,7 @@ func TestFileRepo_Fetch(t *testing.T) {
 
 func TestFileRepo_Import(t *testing.T) {
 	temp, _ := os.MkdirTemp("", "fr")
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() { assert.NoError(t, os.RemoveAll(temp)) })
 	r := &FileRepo{
 		root: temp,
 		spec: model.NewRepoSpec("fr"),
@@ -213,12 +213,12 @@ func TestFileRepo_Import(t *testing.T) {
 
 func TestFileRepo_List(t *testing.T) {
 	temp, _ := os.MkdirTemp("", "fr")
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() { assert.NoError(t, os.RemoveAll(temp)) })
 	r := &FileRepo{
 		root: temp,
 		spec: model.NewRepoSpec("fr"),
 	}
-	testutils.CopyFile("../../test/data/list/tm-catalog.toc.json", r.indexFilename())
+	assert.NoError(t, testutils.CopyFile("../../test/data/list/tm-catalog.toc.json", r.indexFilename()))
 	list, err := r.List(context.Background(), &model.Filters{})
 	assert.NoError(t, err)
 	assert.Len(t, list.Entries, 3)
@@ -226,12 +226,12 @@ func TestFileRepo_List(t *testing.T) {
 
 func TestFileRepo_Versions(t *testing.T) {
 	temp, _ := os.MkdirTemp("", "fr")
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() { assert.NoError(t, os.RemoveAll(temp)) })
 	r := &FileRepo{
 		root: temp,
 		spec: model.NewRepoSpec("fr"),
 	}
-	testutils.CopyFile("../../test/data/list/tm-catalog.toc.json", r.indexFilename())
+	assert.NoError(t, testutils.CopyFile("../../test/data/list/tm-catalog.toc.json", r.indexFilename()))
 	vers, err := r.Versions(context.Background(), "omnicorp-r-d-research/omnicorp-gmbh-co-kg/senseall/a/b")
 	assert.NoError(t, err)
 	assert.Len(t, vers, 1)
@@ -244,10 +244,10 @@ func TestFileRepo_Versions(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Len(t, vers, 1)
 
-	vers, err = r.Versions(context.Background(), "omnicorp-r-d-research/omnicorp-gmbh-co-kg/nothing-here")
+	_, err = r.Versions(context.Background(), "omnicorp-r-d-research/omnicorp-gmbh-co-kg/nothing-here")
 	assert.ErrorIs(t, err, model.ErrTMNameNotFound)
 
-	vers, err = r.Versions(context.Background(), "")
+	_, err = r.Versions(context.Background(), "")
 	assert.ErrorIs(t, err, model.ErrTMNameNotFound)
 }
 
@@ -277,13 +277,13 @@ func TestFileRepo_Delete(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			temp, _ := os.MkdirTemp("", "fr")
-			defer os.RemoveAll(temp)
+			t.Cleanup(func() { assert.NoError(t, os.RemoveAll(temp)) })
 
 			wd, _ := os.Getwd()
 			catalog, newWd := test.setup(temp)
 			assert.NoError(t, testutils.CopyDir("../../test/data/index", catalog))
 			_ = os.Chdir(newWd)
-			defer os.Chdir(wd)
+			t.Cleanup(func() { assert.NoError(t, os.Chdir(wd)) })
 
 			spec := model.NewDirSpec(test.root)
 			r := &FileRepo{
@@ -336,10 +336,10 @@ func TestFileRepo_Delete(t *testing.T) {
 
 func TestFileRepo_Index(t *testing.T) {
 	temp, _ := os.MkdirTemp("", "fr")
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() { assert.NoError(t, os.RemoveAll(temp)) })
 	assert.NoError(t, testutils.CopyDir("../../test/data/index", temp))
 	wd, _ := os.Getwd()
-	defer os.Chdir(wd)
+	t.Cleanup(func() { assert.NoError(t, os.Chdir(wd)) })
 	_ = os.Chdir(temp)
 	spec := model.NewDirSpec(temp)
 	r := &FileRepo{
@@ -491,13 +491,13 @@ func TestFileRepo_UpdateIndex_RemoveId(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 
 			temp, _ := os.MkdirTemp("", "fr")
-			defer os.RemoveAll(temp)
+			t.Cleanup(func() { assert.NoError(t, os.RemoveAll(temp)) })
 
 			wd, _ := os.Getwd()
 			catalogDir, newWd := test.setup(temp)
 			assert.NoError(t, testutils.CopyDir("../../test/data/index", catalogDir))
 			_ = os.Chdir(newWd)
-			defer os.Chdir(wd)
+			t.Cleanup(func() { assert.NoError(t, os.Chdir(wd)) })
 			assert.NoError(t, os.Remove(filepath.Join(catalogDir, "omnicorp-tm-department/omnicorp/omnilamp/subfolder/v0.0.0-20240409155220-80424c65e4e6.tm.json")))
 
 			spec := model.NewDirSpec(test.root)
@@ -511,6 +511,7 @@ func TestFileRepo_UpdateIndex_RemoveId(t *testing.T) {
 			t.Run("non-existing id", func(t *testing.T) {
 				// when: deleting a non-existing id from index
 				_, _, _, _, err := r.Index(context.Background())
+				assert.NoError(t, err)
 				index, err := r.readIndex()
 				assert.NoError(t, err)
 				// then: nothing changes
@@ -585,7 +586,7 @@ func TestFileRepo_UpdateIndex_RemoveId(t *testing.T) {
 
 func TestFileRepo_Index_Parallel(t *testing.T) {
 	temp, _ := os.MkdirTemp("", "fr")
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() { assert.NoError(t, os.RemoveAll(temp)) })
 	templ := template.Must(template.New("tm").Parse(pTempl))
 	mockReader := func(name string) ([]byte, error) {
 		ids, _ := strings.CutPrefix(name, temp+string(filepath.Separator))
@@ -626,7 +627,10 @@ func TestFileRepo_Index_Parallel(t *testing.T) {
 		go func(v int) {
 			date := firstDate.Add(time.Duration(v) * 1 * time.Second).Format(model.PseudoVersionTimestampFormat)
 			b := make([]byte, 6)
-			_, _ = rand.Read(b)
+			if _, err := rand.Read(b); err != nil {
+				t.Errorf("failed to read random bytes: %v", err)
+				return
+			}
 			_, _, _, _, err := r.Index(context.Background(), fmt.Sprintf("author/manuf/mpn/v1.0.%d-%s-%x.tm.json", v, date, b))
 			assert.NoError(t, err)
 			wg.Done()
@@ -644,7 +648,7 @@ func TestFileRepo_Index_Parallel(t *testing.T) {
 
 func TestFileRepo_ListCompletions(t *testing.T) {
 	temp, _ := os.MkdirTemp("", "fr")
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() { assert.NoError(t, os.RemoveAll(temp)) })
 	r := &FileRepo{
 		root: temp,
 		spec: model.NewRepoSpec("fr"),
@@ -732,7 +736,11 @@ func TestFileRepo_CheckIntegrity(t *testing.T) {
 
 	t.Run("with only valid ThingModels", func(t *testing.T) {
 		temp, _ := os.MkdirTemp("", "fr")
-		defer os.RemoveAll(temp)
+		t.Cleanup(func() {
+			if err := os.RemoveAll(temp); err != nil {
+				t.Errorf("remove temporary directory: %v", err)
+			}
+		})
 		assert.NoError(t, testutils.CopyDir("../../test/data/index", temp))
 		spec := model.NewDirSpec(temp)
 
@@ -755,7 +763,11 @@ func TestFileRepo_CheckIntegrity(t *testing.T) {
 
 	t.Run("with a directory without index", func(t *testing.T) {
 		temp, _ := os.MkdirTemp("", "fr")
-		defer os.RemoveAll(temp)
+		t.Cleanup(func() {
+			if err := os.RemoveAll(temp); err != nil {
+				t.Errorf("remove temporary directory: %v", err)
+			}
+		})
 		assert.NoError(t, testutils.CopyDir("../../test/data/index", temp))
 		spec := model.NewDirSpec(temp)
 
@@ -775,7 +787,11 @@ func TestFileRepo_CheckIntegrity(t *testing.T) {
 
 	t.Run("with some invalid files", func(t *testing.T) {
 		temp, _ := os.MkdirTemp("", "fr")
-		defer os.RemoveAll(temp)
+		t.Cleanup(func() {
+			if err := os.RemoveAll(temp); err != nil {
+				t.Errorf("remove temporary directory: %v", err)
+			}
+		})
 		assert.NoError(t, testutils.CopyDir("../../test/data/integrity/faulty", temp))
 		spec := model.NewDirSpec(temp)
 
@@ -804,14 +820,18 @@ func TestFileRepo_CheckIntegrity(t *testing.T) {
 
 func TestFileRepo_GetTMMetadata(t *testing.T) {
 	temp, _ := os.MkdirTemp("", "fr")
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() {
+		if err := os.RemoveAll(temp); err != nil {
+			t.Errorf("remove temporary directory: %v", err)
+		}
+	})
 	r := &FileRepo{
 		root: temp,
 		spec: model.NewRepoSpec("fr"),
 	}
-	testutils.CopyFile("../../test/data/list/tm-catalog.toc.json", r.indexFilename())
+	assert.NoError(t, testutils.CopyFile("../../test/data/list/tm-catalog.toc.json", r.indexFilename()))
 	tmID := "omnicorp-r-d-research/omnicorp-gmbh-co-kg/senseall/v1.0.1-20231208142830-c49617d2e4fc.tm.json"
-	testutils.CopyFile("../../test/data/repos/file/attachments/omnicorp-tm-department/omnicorp/omnilamp/v3.2.1-20240409155220-3f779458e453.tm.json", filepath.Join(temp, tmID))
+	assert.NoError(t, testutils.CopyFile("../../test/data/repos/file/attachments/omnicorp-tm-department/omnicorp/omnilamp/v3.2.1-20240409155220-3f779458e453.tm.json", filepath.Join(temp, tmID)))
 	meta, err := r.GetTMMetadata(context.Background(), tmID)
 	assert.NoError(t, err)
 	assert.Equal(t, []model.Attachment{{Name: "firmware update notes.md"}}, meta[0].Attachments)
@@ -819,7 +839,11 @@ func TestFileRepo_GetTMMetadata(t *testing.T) {
 
 func TestFileRepo_FetchAttachment(t *testing.T) {
 	temp, _ := os.MkdirTemp("", "fr")
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() {
+		if err := os.RemoveAll(temp); err != nil {
+			t.Errorf("remove temporary directory: %v", err)
+		}
+	})
 	r := &FileRepo{
 		root: temp,
 		spec: model.NewRepoSpec("fr"),
@@ -866,7 +890,11 @@ func TestFileRepo_FetchAttachment(t *testing.T) {
 
 func TestFileRepo_ImportAttachment(t *testing.T) {
 	temp, _ := os.MkdirTemp("", "fr")
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() {
+		if err := os.RemoveAll(temp); err != nil {
+			t.Errorf("remove temporary directory: %v", err)
+		}
+	})
 	r := &FileRepo{
 		root: temp,
 		spec: model.NewRepoSpec("fr"),
@@ -953,7 +981,11 @@ func TestFileRepo_ImportAttachment(t *testing.T) {
 
 func TestFileRepo_DeleteAttachment(t *testing.T) {
 	temp, _ := os.MkdirTemp("", "fr")
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() {
+		if err := os.RemoveAll(temp); err != nil {
+			t.Errorf("remove temporary directory: %v", err)
+		}
+	})
 	r := &FileRepo{
 		root: temp,
 		spec: model.NewRepoSpec("fr"),

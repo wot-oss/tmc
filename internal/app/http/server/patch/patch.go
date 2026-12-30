@@ -49,7 +49,11 @@ func readIn(fileName string) (lines []string, routePatches []*lineData) {
 	if err != nil {
 		panic(fmt.Sprintf("cannot open file %s", fileName))
 	}
-	defer f.Close()
+	defer func() {
+		if err := f.Close(); err != nil {
+			panic(fmt.Errorf("failed to close %s: %w", fileName, err))
+		}
+	}()
 
 	scanner := bufio.NewScanner(f)
 	var line string

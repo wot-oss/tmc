@@ -56,6 +56,7 @@ func NewUnion(rs ...Repo) *Union {
 	}
 }
 
+//nolint:staticcheck // Keep the result order consistent with repos.Repo.Fetch.
 func (u *Union) Fetch(ctx context.Context, id string) (string, []byte, error, []*RepoAccessError) {
 	type fetchRes struct {
 		id  string

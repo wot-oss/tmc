@@ -9,11 +9,13 @@ import (
 
 	"github.com/Masterminds/semver/v3"
 	"github.com/buger/jsonparser"
+
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/repos"
 	"github.com/wot-oss/tmc/internal/utils"
 )
 
+//nolint:staticcheck // Keep the result order consistent with repos.Repo.Fetch.
 func FetchByTMIDOrName(ctx context.Context, spec model.RepoSpec, idOrName string, restoreId bool) (string, []byte, error, []*repos.RepoAccessError) {
 	tmid, fn, err := model.ParseAsTMIDOrFetchName(idOrName)
 	if err != nil {
@@ -25,6 +27,7 @@ func FetchByTMIDOrName(ctx context.Context, spec model.RepoSpec, idOrName string
 	return FetchByName(ctx, spec, *fn, restoreId)
 }
 
+//nolint:staticcheck // Keep the result order consistent with repos.Repo.Fetch.
 func FetchByTMID(ctx context.Context, spec model.RepoSpec, tmid string, restoreId bool) (string, []byte, error, []*repos.RepoAccessError) {
 	u, err := repos.GetUnion(spec)
 	if err != nil {
@@ -96,6 +99,7 @@ func restoreExternalId(ctx context.Context, raw []byte) []byte {
 
 }
 
+//nolint:staticcheck // Keep the result order consistent with repos.Repo.Fetch.
 func FetchByName(ctx context.Context, spec model.RepoSpec, fn model.FetchName, restoreId bool) (string, []byte, error, []*repos.RepoAccessError) {
 	id, foundIn, err, errs := ResolveFetchName(ctx, spec, fn)
 	if err != nil {
@@ -107,6 +111,7 @@ func FetchByName(ctx context.Context, spec model.RepoSpec, fn model.FetchName, r
 	return tmid, bytes, err, errs
 }
 
+//nolint:staticcheck // Return order matches the other fetch helpers.
 func ResolveFetchName(ctx context.Context, spec model.RepoSpec, fn model.FetchName) (string, model.RepoSpec, error, []*repos.RepoAccessError) {
 	res, err, errs := NewVersionsCommand().ListVersions(ctx, spec, fn.Name)
 	if err != nil {

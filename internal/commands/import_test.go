@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/repos"
 	"github.com/wot-oss/tmc/internal/testutils"
@@ -323,6 +324,7 @@ func TestImportToRepoVersioned(t *testing.T) {
 
 	// change an older version and import - saves new version
 	_, raw, err = utils.ReadRequiredFile("../../test/data/import/omnilamp-versioned.json")
+	assert.NoError(t, err)
 	time.Sleep(1050 * time.Millisecond)
 	raw = bytes.Replace(raw, []byte("Lamp Thing Model"), []byte("Lamp Thing"), 1)
 	res, err = c.ImportFile(context.Background(), raw, repo, repos.ImportOptions{})

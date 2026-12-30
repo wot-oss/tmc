@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/Masterminds/semver/v3"
+
 	"github.com/wot-oss/tmc/internal/utils"
 )
 
@@ -78,7 +79,7 @@ func collectProtocols(data []byte) ([]string, error) {
 
 func extractAffordancesFormsProtocols(affs map[string]any) []string {
 	var protos []string
-	for k, _ := range affs {
+	for k := range affs {
 		aff, _ := utils.JsGetMap(affs, k)
 		protos = append(protos, extractFormsProtocols(aff)...)
 	}
@@ -213,7 +214,7 @@ func (s RepoSpec) RepoName() string {
 func (s RepoSpec) String() string {
 	if s.dir == "" {
 		if s.repoName == "" {
-			return fmt.Sprintf("unspecified repo")
+			return "unspecified repo"
 		}
 		return fmt.Sprintf("named repo <%s>", s.repoName)
 	}

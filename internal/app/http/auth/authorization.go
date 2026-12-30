@@ -52,11 +52,3 @@ func (ac *AccessControl) reload() error {
 	ac.lastRead = time.Now()
 	return nil
 }
-
-func (ac *AccessControl) shouldReload() bool {
-	info, err := os.Stat(ac.filePath)
-	if err != nil {
-		return false
-	}
-	return info.ModTime().After(ac.lastRead)
-}

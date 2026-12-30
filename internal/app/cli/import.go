@@ -93,15 +93,31 @@ func getIdsToIndex(res []repos.ImportResult) []string {
 }
 
 func (p *ImportExecutor) importDirectory(ctx context.Context, absDirname string, repo repos.Repo, optTree bool, opts repos.ImportOptions) ([]repos.ImportResult, error) {
+	results, uuidToTmNameMap, importErr, walkErr := p.importThingModelsFromDirectory(ctx, absDirname, repo, optTree, opts)
+	if walkErr != nil {
+		return results, walkErr
+	}
+	if opts.WithAttachments {
+		if _, _, _, _, err := repo.Index(ctx); err != nil {
+			return results, err
+		}
+		if err := p.importAttachmentsFromDirectory(ctx, absDirname, repo, uuidToTmNameMap); err != nil {
+			return results, err
+		}
+	}
+	return results, importErr
+}
+
+func (p *ImportExecutor) importThingModelsFromDirectory(ctx context.Context, absDirname string, repo repos.Repo, optTree bool, opts repos.ImportOptions) ([]repos.ImportResult, map[string]string, error, error) {
 	var results []repos.ImportResult
 	var tErr error
 	uuidToTmNameMap := make(map[string]string)
 	err := filepath.WalkDir(absDirname, func(path string, d fs.DirEntry, err error) error {
-		if d.IsDir() || !strings.HasSuffix(d.Name(), ".json") {
-			return nil
-		}
 		if err != nil {
 			return err
+		}
+		if d.IsDir() || !strings.HasSuffix(d.Name(), ".json") {
+			return nil
 		}
 
 		fileOpts := opts
@@ -129,37 +145,31 @@ func (p *ImportExecutor) importDirectory(ctx context.Context, absDirname string,
 		return nil
 	})
 	if err != nil {
-		return results, err
+		return results, uuidToTmNameMap, tErr, err
 	}
-	if opts.WithAttachments {
-		repo.Index(ctx)
-		err = filepath.WalkDir(absDirname, func(path string, d fs.DirEntry, err error) error {
-			if d.IsDir() || !strings.Contains(d.Name(), ".json") {
-				if err != nil {
-					fmt.Printf("Error encountered during directory traversal %s: %v\n", d.Name(), err)
-					return err
-				}
-				if d.IsDir() {
-					return nil
-				}
-				ext := filepath.Ext(d.Name())
-				mimeType := mime.TypeByExtension(ext)
-				if mimeType == "" {
-					//fallback to "application/octet-stream", if the filetype is unknown
-					fmt.Printf("%s: unknown MIME type for extension '%s'\n", d.Name(), ext)
-					mimeType = "application/octet-stream"
-				}
-				err = AttachmentImport(ctx, repo.Spec(), uuidToTmNameMap[filepath.Base(filepath.Dir(path))], AttachmentTypeTMName, path, d.Name(), mimeType, true)
-				if err != nil {
-					fmt.Printf("File ignored while attachment import -- no mapping to TM possible %s: %v\n", d.Name(), err)
-					return nil
-				}
-			}
-			return nil
-		})
-	}
-	return results, tErr
+	return results, uuidToTmNameMap, tErr, nil
+}
 
+func (p *ImportExecutor) importAttachmentsFromDirectory(ctx context.Context, absDirname string, repo repos.Repo, uuidToTmNameMap map[string]string) error {
+	return filepath.WalkDir(absDirname, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			fmt.Printf("Error encountered during directory traversal %s: %v\n", path, err)
+			return err
+		}
+		if d.IsDir() || strings.Contains(d.Name(), ".json") {
+			return nil
+		}
+		ext := filepath.Ext(d.Name())
+		mimeType := mime.TypeByExtension(ext)
+		if mimeType == "" {
+			fmt.Printf("%s: unknown MIME type for extension '%s'\n", d.Name(), ext)
+			mimeType = "application/octet-stream"
+		}
+		if err := AttachmentImport(ctx, repo.Spec(), uuidToTmNameMap[filepath.Base(filepath.Dir(path))], AttachmentTypeTMName, path, d.Name(), mimeType, true); err != nil {
+			fmt.Printf("File ignored while attachment import -- no mapping to TM possible %s: %v\n", d.Name(), err)
+		}
+		return nil
+	})
 }
 
 func (p *ImportExecutor) importFile(ctx context.Context, filename string, repo repos.Repo, opts repos.ImportOptions) (repos.ImportResult, error) {

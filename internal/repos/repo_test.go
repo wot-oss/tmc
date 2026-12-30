@@ -16,6 +16,7 @@ import (
 	"github.com/kinbiko/jsonassert"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
+
 	"github.com/wot-oss/tmc/internal/config"
 	"github.com/wot-oss/tmc/internal/model"
 )
@@ -25,7 +26,11 @@ func TestSaveConfigOverwritesOnlyRepos(t *testing.T) {
 	if err != nil {
 		panic(err)
 	}
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() {
+		if err := os.RemoveAll(temp); err != nil {
+			t.Errorf("remove temporary directory: %v", err)
+		}
+	})
 	orgDir := config.ConfigDir
 	config.ConfigDir = temp
 	defer func() { config.ConfigDir = orgDir }()
@@ -74,7 +79,11 @@ func TestReadConfigOverwritesRemotesWithRepos(t *testing.T) {
 	if err != nil {
 		panic(err)
 	}
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() {
+		if err := os.RemoveAll(temp); err != nil {
+			t.Errorf("remove temporary directory: %v", err)
+		}
+	})
 	orgDir := config.ConfigDir
 	config.ConfigDir = temp
 	defer func() { config.ConfigDir = orgDir }()

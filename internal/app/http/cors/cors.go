@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/gorilla/handlers"
+
 	httptmc "github.com/wot-oss/tmc/internal/app/http"
 )
 

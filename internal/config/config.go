@@ -129,9 +129,10 @@ func updateConfigFile(mod int, key string, data any) error {
 	if err != nil {
 		return err
 	}
-	if mod == modSet {
+	switch mod {
+	case modSet:
 		j[key] = data
-	} else if mod == modDel {
+	case modDel:
 		delete(j, key)
 	}
 

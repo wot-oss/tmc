@@ -121,40 +121,10 @@ func ExportThingModels(ctx context.Context, repo model.RepoSpec, search *model.F
 	var overallErr error
 
 	for _, entry := range searchResult.Entries {
-		select {
-		case <-ctx.Done():
-			return results, ctx.Err()
-		default:
-		}
-
-		if withAttachments {
-			attResults, attErr := exportAttachments(ctx, repo, target, model.NewTMNameAttachmentContainerRef(entry.Name), entry.Attachments)
-			results = append(results, attResults...)
-			if attErr != nil && overallErr == nil {
-				overallErr = attErr
-			}
-		}
-
-		for _, version := range entry.Versions {
-			select {
-			case <-ctx.Done():
-				return results, ctx.Err()
-			default:
-			}
-
-			tmResult, tmErr := exportThingModel(ctx, repo, target, version, restoreId)
-			results = append(results, tmResult)
-			if tmErr != nil && overallErr == nil {
-				overallErr = tmErr
-			}
-
-			if withAttachments {
-				attResults, attErr := exportAttachments(ctx, repo, target, model.NewTMIDAttachmentContainerRef(version.TMID), version.Attachments)
-				results = append(results, attResults...)
-				if attErr != nil && overallErr == nil {
-					overallErr = attErr
-				}
-			}
+		entryResults, entryErr := exportEntry(ctx, repo, target, entry, restoreId, withAttachments)
+		results = append(results, entryResults...)
+		if overallErr == nil {
+			overallErr = entryErr
 		}
 	}
 
@@ -163,6 +133,36 @@ func ExportThingModels(ctx context.Context, repo model.RepoSpec, search *model.F
 	}
 
 	return results, overallErr
+}
+
+func exportEntry(ctx context.Context, repo model.RepoSpec, target ExportTarget, entry model.FoundEntry, restoreId, withAttachments bool) ([]ExportResult, error) {
+	var results []ExportResult
+	var currentErr error
+	if withAttachments {
+		attResults, err := exportAttachments(ctx, repo, target, model.NewTMNameAttachmentContainerRef(entry.Name), entry.Attachments)
+		results = append(results, attResults...)
+		currentErr = err
+	}
+	for _, version := range entry.Versions {
+		select {
+		case <-ctx.Done():
+			return results, ctx.Err()
+		default:
+		}
+		tmResult, err := exportThingModel(ctx, repo, target, version, restoreId)
+		results = append(results, tmResult)
+		if currentErr == nil {
+			currentErr = err
+		}
+		if withAttachments {
+			attResults, err := exportAttachments(ctx, repo, target, model.NewTMIDAttachmentContainerRef(version.TMID), version.Attachments)
+			results = append(results, attResults...)
+			if currentErr == nil {
+				currentErr = err
+			}
+		}
+	}
+	return results, currentErr
 }
 
 func exportThingModel(ctx context.Context, repo model.RepoSpec, target ExportTarget, version model.FoundVersion, restoreId bool) (ExportResult, error) {
@@ -179,11 +179,13 @@ func exportThingModel(ctx context.Context, repo model.RepoSpec, target ExportTar
 	if err != nil {
 		return ExportResult{ResourceId: version.TMID, Error: fmt.Errorf("failed to create writer for TM %s at %s: %w", version.TMID, logicalPath, err)}, err
 	}
-	defer writer.Close()
-
-	_, err = writer.Write(thingBytes)
-	if err != nil {
-		return ExportResult{ResourceId: version.TMID, Error: fmt.Errorf("failed to write TM %s to %s: %w", version.TMID, logicalPath, err)}, err
+	_, writeErr := writer.Write(thingBytes)
+	closeErr := writer.Close()
+	if writeErr != nil {
+		return ExportResult{ResourceId: version.TMID, Error: fmt.Errorf("failed to write TM %s to %s: %w", version.TMID, logicalPath, writeErr)}, writeErr
+	}
+	if closeErr != nil {
+		return ExportResult{ResourceId: version.TMID, Error: fmt.Errorf("failed to close TM %s at %s: %w", version.TMID, logicalPath, closeErr)}, closeErr
 	}
 
 	return ExportResult{ResourceId: version.TMID, Path: logicalPath, Error: nil}, nil
@@ -221,13 +223,19 @@ func exportAttachments(ctx context.Context, repo model.RepoSpec, target ExportTa
 			}
 			continue
 		}
-		defer writer.Close()
-
-		_, err = writer.Write(bytes)
-		if err != nil {
-			results = append(results, ExportResult{ResourceId: logicalPath, Error: fmt.Errorf("failed to write attachment %s to %s: %w", att.Name, logicalPath, err)})
+		_, writeErr := writer.Write(bytes)
+		closeErr := writer.Close()
+		if writeErr != nil {
+			results = append(results, ExportResult{ResourceId: logicalPath, Error: fmt.Errorf("failed to write attachment %s to %s: %w", att.Name, logicalPath, writeErr)})
 			if currentErr == nil {
-				currentErr = err
+				currentErr = writeErr
+			}
+			continue
+		}
+		if closeErr != nil {
+			results = append(results, ExportResult{ResourceId: logicalPath, Error: fmt.Errorf("failed to close attachment %s at %s: %w", att.Name, logicalPath, closeErr)})
+			if currentErr == nil {
+				currentErr = closeErr
 			}
 			continue
 		}

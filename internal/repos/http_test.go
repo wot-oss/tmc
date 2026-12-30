@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/utils"
 )
@@ -28,8 +28,7 @@ func TestNewHttpRepo(t *testing.T) {
 	})
 	t.Run("with env var", func(t *testing.T) {
 		root := "http://localhost:8000/"
-		os.Setenv("TMC_TEST_ENV_VAR_URL", root)
-		defer os.Unsetenv("TMC_TEST_ENV_VAR_URL")
+		t.Setenv("TMC_TEST_ENV_VAR_URL", root)
 		repo, err := NewHttpRepo(
 			map[string]any{
 				"type": "http",
@@ -139,16 +138,11 @@ func TestHttpRepo_FixedHeaders(t *testing.T) {
 		}))
 		defer srv.Close()
 
-		os.Setenv("TMC_TEST_HEADER_SINGLE", "single")
-		defer os.Unsetenv("TMC_TEST_HEADER_SINGLE")
-		os.Setenv("TMC_TEST_HEADER_X_SINGLE", "X-Single")
-		defer os.Unsetenv("TMC_TEST_HEADER_X_SINGLE")
-		os.Setenv("TMC_TEST_HEADER_X_MULTIPLE", "X-Multiple")
-		defer os.Unsetenv("TMC_TEST_HEADER_X_MULTIPLE")
-		os.Setenv("TMC_TEST_HEADER_FIRST", "first")
-		defer os.Unsetenv("TMC_TEST_HEADER_FIRST")
-		os.Setenv("TMC_TEST_HEADER_SECOND", "second")
-		defer os.Unsetenv("TMC_TEST_HEADER_SECOND")
+		t.Setenv("TMC_TEST_HEADER_SINGLE", "single")
+		t.Setenv("TMC_TEST_HEADER_X_SINGLE", "X-Single")
+		t.Setenv("TMC_TEST_HEADER_X_MULTIPLE", "X-Multiple")
+		t.Setenv("TMC_TEST_HEADER_FIRST", "first")
+		t.Setenv("TMC_TEST_HEADER_SECOND", "second")
 
 		config, err := createHttpRepoConfig([]byte(`{"loc":"` + srv.URL + `", "type":"http", "headers": {"$TMC_TEST_HEADER_X_SINGLE": "$TMC_TEST_HEADER_SINGLE", "$TMC_TEST_HEADER_X_MULTIPLE": ["$TMC_TEST_HEADER_FIRST", "$TMC_TEST_HEADER_SECOND"]}}`))
 		assert.NoError(t, err)
@@ -214,8 +208,7 @@ func TestHttpRepo_Authentication(t *testing.T) {
 			_, _ = w.Write([]byte(tm))
 		}))
 		defer srv.Close()
-		os.Setenv("TMC_TEST_AUTH_TOKEN", "token123")
-		defer os.Unsetenv("TMC_TEST_AUTH_TOKEN")
+		t.Setenv("TMC_TEST_AUTH_TOKEN", "token123")
 
 		config, err := createHttpRepoConfig([]byte(`{"loc":"` + srv.URL + `", "type":"http", "auth":{"bearer":"$TMC_TEST_AUTH_TOKEN"}}`))
 		assert.NoError(t, err)
@@ -232,10 +225,8 @@ func TestHttpRepo_Authentication(t *testing.T) {
 		}))
 		defer srv.Close()
 
-		os.Setenv("TMC_TEST_AUTH_USER", "thatsme")
-		defer os.Unsetenv("TMC_TEST_AUTH_USER")
-		os.Setenv("TMC_TEST_AUTH_PASSWORD", "secret")
-		defer os.Unsetenv("TMC_TEST_AUTH_PASSWORD")
+		t.Setenv("TMC_TEST_AUTH_USER", "thatsme")
+		t.Setenv("TMC_TEST_AUTH_PASSWORD", "secret")
 
 		config, err := createHttpRepoConfig([]byte(`{"loc":"` + srv.URL + `", "type":"http", "auth":{"basic":{"username": "$TMC_TEST_AUTH_USER", "password": "$TMC_TEST_AUTH_PASSWORD"}}}`))
 		assert.NoError(t, err)

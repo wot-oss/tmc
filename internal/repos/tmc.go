@@ -101,7 +101,7 @@ func (t *TmcRepo) DeleteAttachment(ctx context.Context, container model.Attachme
 	case http.StatusUnauthorized, http.StatusInternalServerError:
 		return newErrorFromResponse(b)
 	default:
-		return errors.New(fmt.Sprintf("received unexpected HTTP response from remote TM catalog: %s", resp.Status))
+		return fmt.Errorf("received unexpected HTTP response from remote TM catalog: %s", resp.Status)
 	}
 
 }
@@ -140,7 +140,7 @@ func (t *TmcRepo) GetTMMetadata(ctx context.Context, tmID string) ([]model.Found
 	case http.StatusInternalServerError, http.StatusUnauthorized:
 		return nil, newErrorFromResponse(b)
 	default:
-		return nil, errors.New(fmt.Sprintf("received unexpected HTTP response from remote server: %s", resp.Status))
+		return nil, fmt.Errorf("received unexpected HTTP response from remote server: %s", resp.Status)
 	}
 }
 
@@ -184,7 +184,7 @@ func (t *TmcRepo) ImportAttachment(ctx context.Context, container model.Attachme
 	case http.StatusUnauthorized, http.StatusInternalServerError:
 		return newErrorFromResponse(b)
 	default:
-		return errors.New(fmt.Sprintf("received unexpected HTTP response from remote TM catalog: %s", resp.Status))
+		return fmt.Errorf("received unexpected HTTP response from remote TM catalog: %s", resp.Status)
 	}
 }
 
@@ -208,74 +208,81 @@ func (t *TmcRepo) Import(ctx context.Context, id model.TMID, raw []byte, opts Im
 	if err != nil {
 		return ImportResultFromError(err)
 	}
-	b, err := io.ReadAll(resp.Body)
-	if err != nil {
-		err := fmt.Errorf("could not read response body: %w", err)
+	body, readErr := io.ReadAll(resp.Body)
+	closeErr := resp.Body.Close()
+	if err := errors.Join(readErr, closeErr); err != nil {
+		err := fmt.Errorf("could not read or close response body: %w", err)
 		utils.GetLogger(ctx, "TmcRepo.Import").Warn(err.Error())
 		return ImportResultFromError(err)
 	}
+	return parseImportResponse(ctx, resp, body)
+}
 
+func parseImportResponse(ctx context.Context, resp *http.Response, body []byte) (ImportResult, error) {
 	switch resp.StatusCode {
 	case http.StatusCreated:
-		var res server.ImportThingModelResponse
-		err = json.Unmarshal(b, &res)
-		if err != nil {
-			err := fmt.Errorf("could not unmarshal response from remote tmc: %w", err)
-			utils.GetLogger(ctx, "TmcRepo.Import").Warn(err.Error())
-			return ImportResultFromError(err)
-		}
-		msg := ""
-		if res.Data.Message != nil {
-			msg = *res.Data.Message
-		}
-		if res.Data.Code != nil && *res.Data.Code != "" {
-			cErr, err := ParseErrTMIDConflict(*res.Data.Code)
-			if err != nil {
-				err := fmt.Errorf("failed to parse returned conflict error code %s: %w", *res.Data.Code, err)
-				utils.GetLogger(ctx, "TmcRepo.Import").Warn(err.Error())
-				return ImportResultFromError(err)
-			}
-			return ImportResult{Type: ImportResultWarning, TmID: res.Data.TmID, Message: msg, Err: cErr}, nil
-		}
-		return ImportResult{Type: ImportResultOK, TmID: res.Data.TmID, Message: msg}, nil
+		return parseImportSuccess(ctx, body)
 	case http.StatusConflict, http.StatusInternalServerError, http.StatusUnauthorized, http.StatusBadRequest:
-		var e server.ErrorResponse
-		err = json.Unmarshal(b, &e)
-		if err != nil {
-			err := fmt.Errorf("could not unmarshal error response from remote tmc: %w", err)
-			utils.GetLogger(ctx, "TmcRepo.Import").Warn(err.Error())
-			return ImportResultFromError(err)
-		}
-		detail := e.Title
-		if e.Detail != nil {
-			detail = *e.Detail
-		}
-		switch resp.StatusCode {
-		case http.StatusConflict:
-			eCode := ""
-			if e.Code != nil {
-				eCode = *e.Code
-			}
-			cErr, err := ParseErrTMIDConflict(eCode)
-			if err != nil {
-				err := fmt.Errorf("failed to parse returned conflict error code %s: %w", eCode, err)
-				utils.GetLogger(ctx, "TmcRepo.Import").Warn(err.Error())
-				return ImportResultFromError(err)
-			}
-			return ImportResultFromError(cErr)
-		case http.StatusInternalServerError, http.StatusUnauthorized, http.StatusBadRequest:
-			err := fmt.Errorf("received error response from remote tmc server: %v, %s", resp.Status, detail)
-			utils.GetLogger(ctx, "TmcRepo.Import").Debug(err.Error())
-			return ImportResultFromError(err)
-		default:
-			panic(fmt.Errorf("unhandled response status code: %v", resp.StatusCode))
-		}
+		return parseImportError(ctx, resp, body)
 	default:
 		err := fmt.Errorf("received unexpected HTTP response from remote tmc server: %v", resp.Status)
 		utils.GetLogger(ctx, "TmcRepo.Import").Error(err.Error())
 		return ImportResultFromError(err)
 	}
 }
+
+func parseImportSuccess(ctx context.Context, body []byte) (ImportResult, error) {
+	var res server.ImportThingModelResponse
+	if err := json.Unmarshal(body, &res); err != nil {
+		err := fmt.Errorf("could not unmarshal response from remote tmc: %w", err)
+		utils.GetLogger(ctx, "TmcRepo.Import").Warn(err.Error())
+		return ImportResultFromError(err)
+	}
+	msg := ""
+	if res.Data.Message != nil {
+		msg = *res.Data.Message
+	}
+	if res.Data.Code == nil || *res.Data.Code == "" {
+		return ImportResult{Type: ImportResultOK, TmID: res.Data.TmID, Message: msg}, nil
+	}
+	conflict, err := ParseErrTMIDConflict(*res.Data.Code)
+	if err != nil {
+		err := fmt.Errorf("failed to parse returned conflict error code %s: %w", *res.Data.Code, err)
+		utils.GetLogger(ctx, "TmcRepo.Import").Warn(err.Error())
+		return ImportResultFromError(err)
+	}
+	return ImportResult{Type: ImportResultWarning, TmID: res.Data.TmID, Message: msg, Err: conflict}, nil
+}
+
+func parseImportError(ctx context.Context, resp *http.Response, body []byte) (ImportResult, error) {
+	var response server.ErrorResponse
+	if err := json.Unmarshal(body, &response); err != nil {
+		err := fmt.Errorf("could not unmarshal error response from remote tmc: %w", err)
+		utils.GetLogger(ctx, "TmcRepo.Import").Warn(err.Error())
+		return ImportResultFromError(err)
+	}
+	detail := response.Title
+	if response.Detail != nil {
+		detail = *response.Detail
+	}
+	if resp.StatusCode != http.StatusConflict {
+		err := fmt.Errorf("received error response from remote tmc server: %v, %s", resp.Status, detail)
+		utils.GetLogger(ctx, "TmcRepo.Import").Debug(err.Error())
+		return ImportResultFromError(err)
+	}
+	code := ""
+	if response.Code != nil {
+		code = *response.Code
+	}
+	conflict, err := ParseErrTMIDConflict(code)
+	if err != nil {
+		err := fmt.Errorf("failed to parse returned conflict error code %s: %w", code, err)
+		utils.GetLogger(ctx, "TmcRepo.Import").Warn(err.Error())
+		return ImportResultFromError(err)
+	}
+	return ImportResultFromError(conflict)
+}
+
 func (t *TmcRepo) Delete(ctx context.Context, id string) error {
 	reqUrl := t.parsedRoot.JoinPath("thing-models", id)
 	vals := url.Values{
@@ -380,7 +387,7 @@ func (t *TmcRepo) List(ctx context.Context, search *model.Filters) (model.Search
 	case http.StatusBadRequest, http.StatusUnauthorized, http.StatusInternalServerError:
 		return model.SearchResult{}, newErrorFromResponse(data)
 	default:
-		return model.SearchResult{}, errors.New(fmt.Sprintf("received unexpected HTTP response from remote TM catalog: %s", resp.Status))
+		return model.SearchResult{}, fmt.Errorf("received unexpected HTTP response from remote TM catalog: %s", resp.Status)
 	}
 }
 
@@ -467,7 +474,7 @@ func (t *TmcRepo) Versions(ctx context.Context, name string) ([]model.FoundVersi
 	case http.StatusInternalServerError, http.StatusUnauthorized, http.StatusBadRequest:
 		return nil, newErrorFromResponse(data)
 	default:
-		return nil, errors.New(fmt.Sprintf("received unexpected HTTP response from remote TM catalog: %s", resp.Status))
+		return nil, fmt.Errorf("received unexpected HTTP response from remote TM catalog: %s", resp.Status)
 	}
 
 }
@@ -504,7 +511,7 @@ func (t *TmcRepo) ListCompletions(ctx context.Context, kind string, args []strin
 	case http.StatusInternalServerError, http.StatusUnauthorized:
 		return nil, newErrorFromResponse(data)
 	default:
-		return nil, errors.New(fmt.Sprintf("received unexpected HTTP response from remote TM catalog: %s", resp.Status))
+		return nil, fmt.Errorf("received unexpected HTTP response from remote TM catalog: %s", resp.Status)
 	}
 }
 
@@ -541,7 +548,7 @@ func (t *TmcRepo) GetSubRepos(ctx context.Context) ([]model.RepoDescription, err
 	case http.StatusInternalServerError, http.StatusBadGateway, http.StatusUnauthorized:
 		return nil, newErrorFromResponse(data)
 	default:
-		return nil, errors.New(fmt.Sprintf("received unexpected HTTP response from remote TM catalog: %s", resp.Status))
+		return nil, fmt.Errorf("received unexpected HTTP response from remote TM catalog: %s", resp.Status)
 	}
 }
 

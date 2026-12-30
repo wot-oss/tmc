@@ -118,7 +118,7 @@ func (h *HttpRepo) getIndex(ctx context.Context) (*model.Index, error) {
 		err = json.Unmarshal(data, &idx)
 		return &idx, err
 	default:
-		return nil, errors.New(fmt.Sprintf("received unexpected HTTP response from remote server: %s", resp.Status))
+		return nil, fmt.Errorf("received unexpected HTTP response from remote server: %s", resp.Status)
 	}
 }
 

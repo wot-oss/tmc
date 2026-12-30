@@ -22,6 +22,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 	ignore "github.com/sabhiram/go-gitignore"
+
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/utils"
 )
@@ -185,7 +186,9 @@ func (s *S3Repo) Delete(ctx context.Context, id string) error {
 		return fmt.Errorf("couldn't delete TM file %s: %w", id, model.ErrTMNotFound)
 	}
 
-	err = s3RemoveObject(ctx, s.client, s.bucket, id)
+	if err := s3RemoveObject(ctx, s.client, s.bucket, id); err != nil {
+		return err
+	}
 
 	attDir, _ := s.getAttachmentsDir(model.NewTMIDAttachmentContainerRef(id))
 	h, err := s.listAttachments(ctx, model.NewTMIDAttachmentContainerRef(id))
@@ -575,7 +578,7 @@ func (s *S3Repo) updateIndex(ctx context.Context, updater indexUpdater) (index *
 
 	newIndex.Sort()
 	s.idx = newIndex
-	duration := time.Now().Sub(start)
+	duration := time.Since(start)
 	// Ignore error as we are sure our struct does not contain channel,
 	// complex or function values that would throw an error.
 	newIndexJson, _ := json.MarshalIndent(newIndex, "", "  ")
@@ -583,41 +586,10 @@ func (s *S3Repo) updateIndex(ctx context.Context, updater indexUpdater) (index *
 	if err != nil {
 		return nil, authors, manufacturers, mpns, protocols, err
 	}
-	for _, d := range newIndex.Data {
-		if !slices.Contains(authors, d.Author.Name) {
-			authors = append(authors, d.Author.Name)
-		}
-		if !slices.Contains(manufacturers, d.Manufacturer.Name) {
-			manufacturers = append(manufacturers, d.Manufacturer.Name)
-		}
-		if !slices.Contains(mpns, d.Mpn) {
-			mpns = append(mpns, d.Mpn)
-		}
-		for _, version := range d.Versions {
-			for _, protocol := range version.Protocols {
-				if !slices.Contains(protocols, protocol) {
-					protocols = append(protocols, protocol)
-				}
-			}
-		}
-	}
-	err = s.writeHelperTxtFile(ctx, names, TmNamesFile)
-	if err != nil {
-		return nil, authors, manufacturers, mpns, protocols, err
-	}
-	err = s.writeHelperTxtFile(ctx, authors, TmAuthorsFile)
-	if err != nil {
-		return nil, authors, manufacturers, mpns, protocols, err
-	}
-	err = s.writeHelperTxtFile(ctx, manufacturers, TmManufacturersFile)
-	if err != nil {
-		return nil, authors, manufacturers, mpns, protocols, err
-	}
-	err = s.writeHelperTxtFile(ctx, mpns, TmMpnsFile)
-	if err != nil {
-		return nil, authors, manufacturers, mpns, protocols, err
-	}
-	err = s.writeHelperTxtFile(ctx, protocols, TmProtocolsFile)
+	authors, manufacturers, mpns, protocols = collectIndexMetadata(newIndex.Data)
+	err = writeIndexHelperFiles(names, authors, manufacturers, mpns, protocols, func(values []string, name string) error {
+		return s.writeHelperTxtFile(ctx, values, name)
+	})
 	if err != nil {
 		return nil, authors, manufacturers, mpns, protocols, err
 	}
@@ -905,7 +877,7 @@ func (s *S3Repo) renewLockPeriodically(ctx context.Context, lockPath string, don
 		case <-ticker.C:
 			if err := s.renewLock(ctx, lockPath); err != nil {
 				// continue - unlock will clean up
-				fmt.Errorf("Warning: failed to renew lock %s: %v", lockPath, err)
+				utils.GetLogger(ctx, "S3Repo").Warn("failed to renew lock", "path", lockPath, "error", err)
 			}
 		}
 	}
@@ -919,11 +891,14 @@ func (s *S3Repo) renewLock(ctx context.Context, lockPath string) error {
 	if err != nil {
 		return fmt.Errorf("failed to read lock for renewal: %w", err)
 	}
-	defer resp.Body.Close()
-
 	var lock lockMetadata
-	if err := json.NewDecoder(resp.Body).Decode(&lock); err != nil {
-		return fmt.Errorf("failed to parse lock metadata: %w", err)
+	decodeErr := json.NewDecoder(resp.Body).Decode(&lock)
+	closeErr := resp.Body.Close()
+	if decodeErr != nil {
+		return fmt.Errorf("failed to parse lock metadata: %w", decodeErr)
+	}
+	if closeErr != nil {
+		return fmt.Errorf("failed to close lock response: %w", closeErr)
 	}
 
 	if lock.Owner != s.getOwnerID() {
@@ -957,12 +932,14 @@ func (s *S3Repo) releaseLock(ctx context.Context, lockPath string) error {
 	})
 
 	if err == nil {
-		defer resp.Body.Close()
 		var lock lockMetadata
-		if json.NewDecoder(resp.Body).Decode(&lock) == nil {
-			if lock.Owner != s.getOwnerID() {
-				return fmt.Errorf("cannot release lock owned by %s", lock.Owner)
-			}
+		decodeErr := json.NewDecoder(resp.Body).Decode(&lock)
+		closeErr := resp.Body.Close()
+		if closeErr != nil {
+			return fmt.Errorf("failed to close lock response: %w", closeErr)
+		}
+		if decodeErr == nil && lock.Owner != s.getOwnerID() {
+			return fmt.Errorf("cannot release lock owned by %s", lock.Owner)
 		}
 	}
 
@@ -1067,10 +1044,13 @@ func (s *S3Repo) isLockStale(ctx context.Context, lockPath string) bool {
 	if err != nil {
 		return false
 	}
-	defer resp.Body.Close()
-
 	var lock lockMetadata
-	if err := json.NewDecoder(resp.Body).Decode(&lock); err != nil {
+	decodeErr := json.NewDecoder(resp.Body).Decode(&lock)
+	closeErr := resp.Body.Close()
+	if closeErr != nil {
+		utils.GetLogger(ctx, "S3Repo").Warn("failed to close stale lock response", "path", lockPath, "error", closeErr)
+	}
+	if decodeErr != nil {
 		return true
 	}
 
@@ -1145,72 +1125,80 @@ func (s *S3Repo) getThingMetadata(ctx context.Context, id string) (*thingMetadat
 func (s *S3Repo) ListCompletions(ctx context.Context, kind string, args []string, toComplete string) ([]string, error) {
 	switch kind {
 	case CompletionKindNames:
-		unlock, err := s.lockIndex(ctx)
-		defer unlock()
-		if err != nil {
-			return nil, err
-		}
-		ns := s.readNamesFile(ctx)
-		_, seg := longestPath(toComplete)
-		names := namesToCompletions(ns, toComplete, seg+1)
-		return names, nil
+		return s.listNameCompletions(ctx, toComplete)
 	case CompletionKindFetchNames:
-		if strings.Contains(toComplete, "..") {
-			err := fmt.Errorf("%w :no completions for name containing '..': %s", ErrInvalidCompletionParams, toComplete)
-			return nil, err
-		}
-
-		name, _, _ := strings.Cut(toComplete, ":")
-
-		entries, err := s3ListObjects(ctx, s.client, s.bucket, name)
-		if err != nil {
-			return nil, err
-		}
-		vm := make(map[string]struct{})
-		for _, e := range entries {
-			if strings.HasSuffix(e.Path, TMExt) {
-				ver, err := model.ParseTMVersion(strings.TrimSuffix(e.Name, TMExt))
-				if err != nil {
-					utils.GetLogger(ctx, "S3Repo.ListCompletions").Debug(err.Error())
-					continue
-				}
-				vm[ver.BaseString()] = struct{}{}
-			}
-		}
-		var vs []string
-		for v := range vm {
-			vs = append(vs, fmt.Sprintf("%s:%s", name, v))
-		}
-		slices.Sort(vs)
-		return vs, nil
+		return s.listFetchNameCompletions(ctx, toComplete)
 	case CompletionKindNamesOrIds:
-		unlock, err := s.lockIndex(ctx)
-		defer unlock()
-		if err != nil {
-			return nil, err
-		}
-		names := s.readNamesFile(ctx)
-		lPath, seg := longestPath(toComplete)
-		comps := namesToCompletions(names, toComplete, seg+1)
-		if _, found := slices.BinarySearch(names, lPath); found { // current toComplete is a full TM name plus '/'
-			// append versions to comps
-			idx, err := s.readIndex(ctx)
-			if err != nil {
-				return nil, err
-			}
-			entry := idx.FindByName(lPath)
-			if entry != nil { // shouldn't ever be nil, if index is in sync with names file, but paranoia never sleeps
-				for _, v := range entry.Versions {
-					comps = append(comps, v.TMID)
-				}
-			}
-		}
-		return comps, nil
+		return s.listNameOrIDCompletions(ctx, toComplete)
 	case CompletionKindAttachments:
 		return getAttachmentCompletions(ctx, args, s)
 	default:
 		return nil, ErrInvalidCompletionParams
 	}
+}
+
+func (s *S3Repo) listNameCompletions(ctx context.Context, toComplete string) ([]string, error) {
+	unlock, err := s.lockIndex(ctx)
+	defer unlock()
+	if err != nil {
+		return nil, err
+	}
+	names := s.readNamesFile(ctx)
+	_, segment := longestPath(toComplete)
+	return namesToCompletions(names, toComplete, segment+1), nil
+}
+
+func (s *S3Repo) listFetchNameCompletions(ctx context.Context, toComplete string) ([]string, error) {
+	if strings.Contains(toComplete, "..") {
+		return nil, fmt.Errorf("%w :no completions for name containing '..': %s", ErrInvalidCompletionParams, toComplete)
+	}
+	name, _, _ := strings.Cut(toComplete, ":")
+	entries, err := s3ListObjects(ctx, s.client, s.bucket, name)
+	if err != nil {
+		return nil, err
+	}
+	versions := make(map[string]struct{})
+	for _, entry := range entries {
+		if strings.HasSuffix(entry.Path, TMExt) {
+			ver, err := model.ParseTMVersion(strings.TrimSuffix(entry.Name, TMExt))
+			if err != nil {
+				utils.GetLogger(ctx, "S3Repo.ListCompletions").Debug(err.Error())
+				continue
+			}
+			versions[ver.BaseString()] = struct{}{}
+		}
+	}
+	var completions []string
+	for version := range versions {
+		completions = append(completions, fmt.Sprintf("%s:%s", name, version))
+	}
+	slices.Sort(completions)
+	return completions, nil
+}
+
+func (s *S3Repo) listNameOrIDCompletions(ctx context.Context, toComplete string) ([]string, error) {
+	unlock, err := s.lockIndex(ctx)
+	defer unlock()
+	if err != nil {
+		return nil, err
+	}
+	names := s.readNamesFile(ctx)
+	longestPath, segment := longestPath(toComplete)
+	completions := namesToCompletions(names, toComplete, segment+1)
+	if _, found := slices.BinarySearch(names, longestPath); !found {
+		return completions, nil
+	}
+	idx, err := s.readIndex(ctx)
+	if err != nil {
+		return nil, err
+	}
+	entry := idx.FindByName(longestPath)
+	if entry != nil {
+		for _, version := range entry.Versions {
+			completions = append(completions, version.TMID)
+		}
+	}
+	return completions, nil
 }
 
 func (s *S3Repo) verifyAllFilesAreIndexed(ctx context.Context, idx *model.Index, filter model.ResourceFilter) ([]model.CheckResult, error) {
@@ -1244,30 +1232,30 @@ func (s *S3Repo) verifyAllFilesAreIndexed(ctx context.Context, idx *model.Index,
 
 func (s *S3Repo) verifyFileIsIndexed(file string, idx *model.Index) model.CheckResult {
 	if isTmcConfigFile(file) {
-		return model.CheckResult{model.CheckOK, file, "OK"}
+		return model.CheckResult{Typ: model.CheckOK, ResourceName: file, Message: "OK"}
 	}
 	if isAtt, ref, attName := isAttachmentFile(file); isAtt {
 		container, _, err := idx.FindAttachmentContainer(ref)
 		if err != nil {
 			var nfErr *model.ErrNotFound
 			if errors.As(err, &nfErr) {
-				return model.CheckResult{model.CheckErr, file, "appears to be an attachment file to a TM name or TM ID which does not exist. Make sure you import it using TMC CLI"}
+				return model.CheckResult{Typ: model.CheckErr, ResourceName: file, Message: "appears to be an attachment file to a TM name or TM ID which does not exist. Make sure you import it using TMC CLI"}
 			}
 		}
 		_, found := container.FindAttachment(attName)
 		if !found {
-			return model.CheckResult{model.CheckErr, file, "appears to be an attachment file which is not known to the repository. Make sure you import it using TMC CLI"}
+			return model.CheckResult{Typ: model.CheckErr, ResourceName: file, Message: "appears to be an attachment file which is not known to the repository. Make sure you import it using TMC CLI"}
 		}
-		return model.CheckResult{model.CheckOK, file, "OK"}
+		return model.CheckResult{Typ: model.CheckOK, ResourceName: file, Message: "OK"}
 	}
 	if isTMFile(file) {
 		ver := idx.FindByTMID(file)
 		if ver == nil {
-			return model.CheckResult{model.CheckErr, file, "appears to be a TM file which is not known to the repository. Make sure you import it using TMC CLI"}
+			return model.CheckResult{Typ: model.CheckErr, ResourceName: file, Message: "appears to be a TM file which is not known to the repository. Make sure you import it using TMC CLI"}
 		}
-		return model.CheckResult{model.CheckOK, file, "OK"}
+		return model.CheckResult{Typ: model.CheckOK, ResourceName: file, Message: "OK"}
 	}
-	return model.CheckResult{model.CheckErr, file, "file unknown"}
+	return model.CheckResult{Typ: model.CheckErr, ResourceName: file, Message: "file unknown"}
 }
 
 func (s *S3Repo) prepareIgnoreFunc(ctx context.Context) (func(string) bool, error) {
@@ -1355,11 +1343,12 @@ func s3ReadObject(ctx context.Context, client S3Client, bucket string, objectKey
 		}
 	}
 
-	defer result.Body.Close()
-
-	b, err := io.ReadAll(result.Body)
-
-	return b, err
+	b, readErr := io.ReadAll(result.Body)
+	closeErr := result.Body.Close()
+	if err := errors.Join(readErr, closeErr); err != nil {
+		return nil, fmt.Errorf("failed to read object %s: %w", objectKey, err)
+	}
+	return b, nil
 }
 
 func s3ListObjects(ctx context.Context, client S3Client, bucket, objectPrefix string) ([]S3ObjectInfo, error) {

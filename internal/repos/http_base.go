@@ -15,6 +15,7 @@ import (
 	"github.com/buger/jsonparser"
 	"github.com/gregjones/httpcache"
 	"github.com/gregjones/httpcache/diskcache"
+
 	"github.com/wot-oss/tmc/internal/app/http/server"
 	"github.com/wot-oss/tmc/internal/config"
 	"github.com/wot-oss/tmc/internal/model"
@@ -170,7 +171,7 @@ func (b *baseHttpRepo) fetchTM(ctx context.Context, tmUrl string) (string, []byt
 	case http.StatusInternalServerError, http.StatusBadRequest:
 		return "", nil, errors.New(string(body))
 	default:
-		return "", nil, errors.New(fmt.Sprintf("received unexpected HTTP response from remote server: %s", resp.Status))
+		return "", nil, fmt.Errorf("received unexpected HTTP response from remote server: %s", resp.Status)
 	}
 
 }
@@ -200,7 +201,7 @@ func (b *baseHttpRepo) fetchAttachment(ctx context.Context, reqUrl string) ([]by
 	case http.StatusInternalServerError, http.StatusUnauthorized:
 		return nil, newErrorFromResponse(body)
 	default:
-		return nil, errors.New(fmt.Sprintf("received unexpected HTTP response from remote server: %s", resp.Status))
+		return nil, fmt.Errorf("received unexpected HTTP response from remote server: %s", resp.Status)
 	}
 }
 

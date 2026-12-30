@@ -84,11 +84,33 @@ func RepoAdd(name, typ string, locStr, descr, jsonConf, confFile string) error {
 		Stderrf("invalid name: %v", name)
 		return ErrInvalidArgs
 	}
+	config, err := repoConfigFromInputs(typ, locStr, descr, jsonConf, confFile)
+	if err != nil {
+		return err
+	}
+	typ = inferType(typ, config)
+	if !isValidType(typ) {
+		Stderrf("invalid type: %v. Valid types are: %v", typ, repos.SupportedTypes)
+		return ErrInvalidArgs
+	}
+	rc, err := repos.NewRepoConfig(typ, config)
+	if err != nil {
+		Stderrf("cannot create repo config: %v", err)
+		return err
+	}
+	err = repos.Add(name, rc)
+	if err != nil {
+		Stderrf("error saving repo config: %v", err)
+	}
+	return err
+}
+
+func repoConfigFromInputs(typ, locStr, descr, jsonConf, confFile string) ([]byte, error) {
 	var config []byte
 	if locStr != "" {
 		if confFile != "" || jsonConf != "" {
 			Stderrf("<location>, --file=<config-file>, and --json=<config-json> are mutually exclusive")
-			return ErrInvalidArgs
+			return nil, ErrInvalidArgs
 		}
 		cm := map[string]string{
 			repos.KeyRepoType:        typ,
@@ -100,46 +122,28 @@ func RepoAdd(name, typ string, locStr, descr, jsonConf, confFile string) error {
 	if confFile != "" {
 		if locStr != "" || jsonConf != "" {
 			Stderrf("<location>, --file=<config-file>, and --json=<config-json> are mutually exclusive")
-			return ErrInvalidArgs
+			return nil, ErrInvalidArgs
 		}
 		var err error
 		_, config, err = utils.ReadRequiredFile(confFile)
 		if err != nil {
 			Stderrf("cannot read file: %v", confFile)
-			return err
+			return nil, err
 		}
 	}
 	if jsonConf != "" {
 		if locStr != "" || confFile != "" {
 			Stderrf("<location>, --file=<config-file>, and --json=<config-json> are mutually exclusive")
-			return ErrInvalidArgs
+			return nil, ErrInvalidArgs
 		}
 		config = []byte(jsonConf)
 	}
 
 	if config == nil {
 		Stderrf("must specify one of: <location>, --file=<config-file>, or --json=<config-json>")
-		return ErrInvalidArgs
+		return nil, ErrInvalidArgs
 	}
-
-	typ = inferType(typ, config)
-
-	if !isValidType(typ) {
-		Stderrf("invalid type: %v. Valid types are: %v", typ, repos.SupportedTypes)
-		return ErrInvalidArgs
-	}
-
-	rc, err := repos.NewRepoConfig(typ, config)
-	if err != nil {
-		Stderrf("cannot create repo config: %v", err)
-		return err
-	}
-
-	err = repos.Add(name, rc)
-	if err != nil {
-		Stderrf("error saving repo config: %v", err)
-	}
-	return err
+	return config, nil
 }
 
 func RepoSetConfig(name, locStr, jsonConf, confFile string) error {
@@ -287,7 +291,6 @@ func RepoSetAuth(name, kind string, data []string) error {
 		switch kind {
 		case repos.AuthMethodNone:
 			delete(rc, repos.KeyRepoAuth)
-			break
 		case repos.AuthMethodBearerToken:
 			delete(rc, repos.KeyRepoAuth)
 			confValues := parseNamedArgs(data)
@@ -366,7 +369,7 @@ func parseNamedArgs(namedArgs []string) map[string]string {
 func assertNamedArgs(pairs map[string]string, mandatory []string, allowed ...string) error {
 	mnd := make([]string, len(mandatory))
 	copy(mnd, mandatory)
-	for name, _ := range pairs {
+	for name := range pairs {
 		mi := slices.Index(mnd, name)
 		ai := slices.Index(allowed, name)
 		if mi != -1 || ai != -1 {

@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
+
 	"github.com/wot-oss/tmc/internal"
 	"github.com/wot-oss/tmc/internal/config"
 	"github.com/wot-oss/tmc/internal/model"
@@ -18,7 +19,7 @@ func TestLoggingOnSubCommands(t *testing.T) {
 	if err != nil {
 		panic(err)
 	}
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() { assert.NoError(t, os.RemoveAll(temp)) })
 	orgDir := config.ConfigDir
 	config.ConfigDir = temp
 	defer func() { config.ConfigDir = orgDir }()
@@ -65,7 +66,7 @@ func TestLogFlagEnablesLogging(t *testing.T) {
 	if err != nil {
 		panic(err)
 	}
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() { assert.NoError(t, os.RemoveAll(temp)) })
 	orgDir := config.ConfigDir
 	config.ConfigDir = temp
 	defer func() { config.ConfigDir = orgDir }()
@@ -97,7 +98,7 @@ func TestEnvVarOverridesDefaultConfigDir(t *testing.T) {
 	if err != nil {
 		panic(err)
 	}
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() { assert.NoError(t, os.RemoveAll(temp)) })
 	orgDir := config.ConfigDir
 	defer func() { config.ConfigDir = orgDir }()
 	const envKey = "TMC_CONFIG"
@@ -131,7 +132,11 @@ func TestConfigFlagOverridesDefaultConfigDir(t *testing.T) {
 	if err != nil {
 		panic(err)
 	}
-	defer os.RemoveAll(temp)
+	t.Cleanup(func() {
+		if err := os.RemoveAll(temp); err != nil {
+			t.Errorf("remove temporary directory: %v", err)
+		}
+	})
 	orgDir := config.ConfigDir
 	defer func() { config.ConfigDir = orgDir }()
 

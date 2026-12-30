@@ -291,7 +291,7 @@ func (dhs *defaultHandlerService) ExportCatalog(ctx context.Context, repo string
 	var zipTargetClosed bool
 	zipTargetClosed = false
 	defer func() {
-		if zipTargetClosed == true {
+		if zipTargetClosed {
 			return
 		}
 		if err := zipTarget.Close(); err != nil {

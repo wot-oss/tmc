@@ -11,6 +11,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/repos"
 	"github.com/wot-oss/tmc/internal/repos/mocks"
@@ -118,7 +119,11 @@ func TestExport(t *testing.T) {
 	t.Run("with ok", func(t *testing.T) {
 		tempDir, err := os.MkdirTemp("", "tmc-export")
 		assert.NoError(t, err)
-		defer os.RemoveAll(tempDir)
+		t.Cleanup(func() {
+			if err := os.RemoveAll(tempDir); err != nil {
+				t.Errorf("remove temporary directory: %v", err)
+			}
+		})
 
 		// given: a RepoManager and a repo having 3 ThingModels and 2 attachments
 		repoSpec := model.NewRepoSpec("r1")
@@ -157,7 +162,11 @@ func TestExport(t *testing.T) {
 	t.Run("with ok with json output", func(t *testing.T) {
 		tempDir, err := os.MkdirTemp("", "tmc-export")
 		assert.NoError(t, err)
-		defer os.RemoveAll(tempDir)
+		t.Cleanup(func() {
+			if err := os.RemoveAll(tempDir); err != nil {
+				t.Errorf("remove temporary directory: %v", err)
+			}
+		})
 		restore, getStdout := testutils.ReplaceStdout()
 		defer restore()
 
@@ -226,7 +235,11 @@ func TestExport(t *testing.T) {
 	t.Run("with output path is a file", func(t *testing.T) {
 		tempDir, err := os.MkdirTemp("", "tmc-export")
 		assert.NoError(t, err)
-		defer os.RemoveAll(tempDir)
+		t.Cleanup(func() {
+			if err := os.RemoveAll(tempDir); err != nil {
+				t.Errorf("remove temporary directory: %v", err)
+			}
+		})
 
 		// given: a RepoManager and a repo
 		repoSpec := model.NewRepoSpec("r1")
@@ -250,7 +263,11 @@ func TestExport(t *testing.T) {
 	t.Run("with error accessing a repo", func(t *testing.T) {
 		tempDir, err := os.MkdirTemp("", "tmc-export")
 		assert.NoError(t, err)
-		defer os.RemoveAll(tempDir)
+		t.Cleanup(func() {
+			if err := os.RemoveAll(tempDir); err != nil {
+				t.Errorf("remove temporary directory: %v", err)
+			}
+		})
 
 		restoreStdout, getStdout := testutils.ReplaceStdout()
 		restoreStderr, getStderr := testutils.ReplaceStderr()
@@ -303,7 +320,11 @@ func TestExport(t *testing.T) {
 	t.Run("with error fetching a ThingModel", func(t *testing.T) {
 		tempDir, err := os.MkdirTemp("", "tmc-export")
 		assert.NoError(t, err)
-		defer os.RemoveAll(tempDir)
+		t.Cleanup(func() {
+			if err := os.RemoveAll(tempDir); err != nil {
+				t.Errorf("remove temporary directory: %v", err)
+			}
+		})
 
 		// given: a RepoManager and a repo having one ThingModel
 		repoSpec := model.NewRepoSpec("r1")
@@ -329,7 +350,11 @@ func TestExport(t *testing.T) {
 	t.Run("with error fetching an attachment", func(t *testing.T) {
 		tempDir, err := os.MkdirTemp("", "tmc-export")
 		assert.NoError(t, err)
-		defer os.RemoveAll(tempDir)
+		t.Cleanup(func() {
+			if err := os.RemoveAll(tempDir); err != nil {
+				t.Errorf("remove temporary directory: %v", err)
+			}
+		})
 
 		// given: a RepoManager and a repo having one ThingModel
 		repoSpec := model.NewRepoSpec("r1")

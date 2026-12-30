@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+//nolint:gocyclo // The grouped subtests cover independent filter combinations.
 func TestSearchResult_Filter(t *testing.T) {
 	t.Run("filter by name", func(t *testing.T) {
 		sr := prepareSearchResult()
@@ -112,13 +113,13 @@ func TestSearchResult_Filter(t *testing.T) {
 	})
 	t.Run("filter by protocol", func(t *testing.T) {
 		sr := prepareSearchResult()
-		sr.Filter(&Filters{Protocol: []string{"https"}})
+		assert.NoError(t, sr.Filter(&Filters{Protocol: []string{"https"}}))
 		if assert.Len(t, sr.Entries, 1) {
 			assert.Equal(t, "aut/man/mpn", sr.Entries[0].Name)
 		}
 
 		sr = prepareSearchResult()
-		sr.Filter(&Filters{Protocol: []string{"modbus", "coap", "opcua+tcp"}})
+		assert.NoError(t, sr.Filter(&Filters{Protocol: []string{"modbus", "coap", "opcua+tcp"}}))
 		if assert.Len(t, sr.Entries, 1) {
 			assert.Equal(t, "aut2/man/mpn", sr.Entries[0].Name)
 		}

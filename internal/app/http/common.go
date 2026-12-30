@@ -10,12 +10,15 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/santhosh-tekuri/jsonschema/v5"
+
 	"github.com/wot-oss/tmc/internal/app/http/server"
 	"github.com/wot-oss/tmc/internal/commands"
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/repos"
 	"github.com/wot-oss/tmc/internal/utils"
 )
+
+type contextKey string
 
 const (
 	Error400Title                  = "Bad Request"
@@ -45,8 +48,8 @@ const (
 	basePathInventory   = "/inventory"
 	basePathThingModels = "/thing-models"
 
-	ctxUrlRoot      = "urlContextRoot"
-	ctxRelPathDepth = "relPathDepth"
+	ctxUrlRoot      contextKey = "urlContextRoot"
+	ctxRelPathDepth contextKey = "relPathDepth"
 )
 
 var ErrIncompatibleParameters = errors.New("request parameters incompatible")

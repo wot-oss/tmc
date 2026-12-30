@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/buger/jsonparser"
+
 	"github.com/wot-oss/tmc/internal/commands/validate"
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/repos"
@@ -158,7 +159,7 @@ func sanitizePathForID(p string) string {
 	if p == "" {
 		return p
 	}
-	p = strings.Replace(p, "\\", "/", -1)
+	p = strings.ReplaceAll(p, "\\", "/")
 	p = path.Clean(p)
 	p, _ = strings.CutPrefix(p, "/")
 	p, _ = strings.CutSuffix(p, "/")

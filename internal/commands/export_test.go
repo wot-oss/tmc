@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+
 	"github.com/wot-oss/tmc/internal/model"
 	"github.com/wot-oss/tmc/internal/repos/mocks"
 	rMocks "github.com/wot-oss/tmc/internal/testutils/reposmocks"
@@ -79,45 +80,21 @@ var exportListRes = model.SearchResult{
 	},
 }
 
-var exportSingleListRes model.SearchResult = model.SearchResult{
-	Entries: []model.FoundEntry{
-		{
-			Name:         "b-corp/frog/bt3000",
-			Author:       model.SchemaAuthor{Name: "b-corp"},
-			Manufacturer: model.SchemaManufacturer{Name: "frog"},
-			Mpn:          "bt3000",
-			Versions: []model.FoundVersion{
-				{
-					IndexVersion: &model.IndexVersion{
-						TMID:        "b-corp/frog/bt3000/v1.0.0-20240108140117-743d1b462uuu.tm.json",
-						Description: "desc version v1.0.0",
-						Version:     model.Version{Model: "1.0.0"},
-						Digest:      "743d1b462uuu",
-						TimeStamp:   "20240108140117",
-						ExternalID:  "ext-3",
-						AttachmentContainer: model.AttachmentContainer{
-							Attachments: []model.Attachment{{
-								Name: "README.md",
-							}},
-						},
-					},
-					FoundIn: model.FoundSource{RepoName: "r1"},
-				},
-			},
-		},
-	},
-}
-
 func TestExport_exportThingModel(t *testing.T) {
 	tempDir, err := os.MkdirTemp("", "tmc-export")
 	assert.NoError(t, err)
-	defer os.RemoveAll(tempDir)
+	t.Cleanup(func() {
+		if err := os.RemoveAll(tempDir); err != nil {
+			t.Errorf("remove temporary directory: %v", err)
+		}
+	})
 
 	// given: a Repo
 	repoName := "r1"
 	r := mocks.NewRepo(t)
 	spec := model.NewRepoSpec(repoName)
 	fsTarget, err := NewFileSystemExportTarget(tempDir)
+	assert.NoError(t, err)
 	rMocks.MockReposGet(t, rMocks.CreateMockGetFunction(t, model.NewRepoSpec(repoName), r, nil))
 	r.On("Spec").Return(spec)
 
